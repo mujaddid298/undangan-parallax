@@ -1,0 +1,20 @@
+# Jangan cache HTML agar update konten langsung terbaca
+/
+  Cache-Control: no-cache, must-revalidate
+/index.html
+  Cache-Control: no-cache, must-revalidate
+
+# Cache CSS & JS (naikkan parameter ?v=... saat update)
+/*.css
+  Cache-Control: public, max-age=604800
+/*.js
+  Cache-Control: public, max-age=604800
+
+# Cache aset gambar & audio 1 tahun
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Keamanan dasar
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

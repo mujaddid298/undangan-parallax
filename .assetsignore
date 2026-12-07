@@ -1,0 +1,22 @@
+# Dev tooling & local server
+dev-server.js
+dev.js
+mulai-dev.bat
+package.json
+package-lock.json
+node_modules
+
+# Config & repository files
+.git
+.gitignore
+.assetsignore
+.htaccess
+.wrangler
+README.md
+wrangler.jsonc
+wrangler.toml
+
+# Archives & OS files
+*.zip
+.DS_Store
+Thumbs.db
