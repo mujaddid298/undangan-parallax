@@ -686,7 +686,7 @@ function buildTimeline({ lockScroll = false, progress = null } = {}) {
     tl.scrollTrigger?.kill();
     tl.kill();
   }
-  gsap.set('#hero .stage .layer, #hero .stage .judul, #hero .stage .judul .kecil, #hero .stage .judul h1, #hero .stage .judul .dan, .pintu-stage, .pintu-kiri, .pintu-kanan, .ayat-hero, .ayat-kartu > *', {
+  gsap.set('#hero .stage .layer, #hero .stage .judul, #hero .stage .judul .kecil, #hero .stage .judul h1, #hero .stage .judul .dan, .pintu-stage, .pintu-kiri, .pintu-kanan, .ayat-hero, .ayat-kartu > *, .scroll-hint', {
     clearProps: 'xPercent,yPercent,x,y,scale,filter,opacity,rotation,rotationX,rotationY,letterSpacing'
   });
   gsap.set('.pintu-stage', { clearProps: 'left,top,bottom,width,height' });
@@ -723,7 +723,7 @@ function buildTimeline({ lockScroll = false, progress = null } = {}) {
     .from('.kabut', { opacity: 0, duration: 0.26, ease: 'power1.out' }, 0.14)
     .from('.jauh', { opacity: 0, y: 24, duration: 0.26, ease: 'power2.out' }, 0.16)
     .from('.pisang', { opacity: 0, y: 24, duration: 0.26, ease: 'power2.out' }, 0.16)
-    .to('.scroll-hint', { opacity: 0, duration: 0.05 }, 0.02);
+    .to('.scroll-hint', { opacity: 0, duration: 0.06, ease: 'power1.in', immediateRender: false }, 0.94);
 
   for (const [id, c] of Object.entries(ANIM_CONFIG.layers)) {
     if (id === 'judul') continue;

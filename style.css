@@ -572,14 +572,26 @@ textarea:focus-visible {
 
 .scroll-hint {
     position: absolute;
-    bottom: 4%;
+    bottom: 3%;
     left: 50%;
     transform: translateX(-50%);
     font-size: 14px;
     letter-spacing: .2em;
     color: #F3EEE4;
-    text-shadow: 0 2px 10px rgba(0, 0, 0, .85);
-    z-index: 11
+    text-shadow: 0 1px 4px rgba(0, 0, 0, .95), 0 2px 12px rgba(0, 0, 0, .82);
+    z-index: 14;
+    pointer-events: none;
+    animation: scrollHintBob 1.7s ease-in-out infinite
+}
+
+@keyframes scrollHintBob {
+    0%,
+    100% {
+        transform: translate(-50%, 0)
+    }
+    50% {
+        transform: translate(-50%, 6px)
+    }
 }
 
 .ayat-hero {
@@ -1501,7 +1513,8 @@ textarea:focus {
         height: 100vh;
         height: 100dvh
     }
-    #btn-musik.aktif .ic-on {
+    #btn-musik.aktif .ic-on,
+    .scroll-hint {
         animation: none
     }
 }
