@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Wedding of Putri &amp; Qolbi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="style.css?v=8">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Amiri:wght@400;700&display=swap"
+    rel="stylesheet">
+</head>
+
+<body class="terkunci">
+  <div id="loading"><span id="persen">0%</span></div>
+  <div id="app">
+
+    <section id="cover">
+      <p>Kepada Yth.</p>
+      <h2 id="tamu">Nama Tamu</h2>
+      <p class="kecil">Kami mengundang Anda ke pernikahan kami</p>
+      <button id="btn-buka" type="button">Buka Undangan</button>
+    </section>
+    <div class="pembatas"></div>
+
+    <section id="hero">
+      <div class="stage">
+        <!-- DEV:LAYERS:START -->
+        <img class="layer bg" src="assets/bg-gunung.webp" alt="" decoding="async" fetchpriority="high">
+        <img class="layer jauh j-kiri" src="assets/kelapa-antik.webp" alt="" decoding="async">
+        <img class="layer jauh j-kanan" src="assets/kelapa-antik-r.webp" alt="" decoding="async">
+        <img class="layer pisang ps-kiri" src="assets/pisang-botani.webp" alt="" decoding="async">
+        <img class="layer pisang ps-kanan" src="assets/pisang-botani-r.webp" alt="" decoding="async">
+        <img class="layer rumput" src="assets/rumput.webp" alt="" decoding="async" fetchpriority="high">
+        <div class="pintu-stage">
+          <img class="pintu-kiri" src="assets/pintu-kiri.webp" alt="" decoding="async" fetchpriority="high">
+          <img class="pintu-kanan" src="assets/pintu-kanan.webp" alt="" decoding="async" fetchpriority="high">
+        </div>
+        <div class="layer istana"><img class="istana-img" src="assets/rumah-adat.webp" alt="" decoding="async" fetchpriority="high"></div>
+        <div class="layer kabut"></div>
+        <div class="layer atas a-kiri"><img src="assets/palem-antik.webp" alt="" decoding="async"></div>
+        <div class="layer atas a-kanan"><img src="assets/palem-antik-r.webp" alt="" decoding="async"></div>
+        <div class="layer pita"></div>
+        <img class="layer kuning k-kiri" src="assets/kuning-1.webp" alt="" decoding="async">
+        <img class="layer kuning k-kanan" src="assets/kuning-1.webp" alt="" decoding="async">
+        <img class="layer bawah daun d-kiri" src="assets/daun-vintage.webp" alt="" decoding="async">
+        <img class="layer bawah daun d-kanan" src="assets/daun-vintage-r.webp" alt="" decoding="async">
+        <img class="layer bawah merah m-kiri" src="assets/bunga-merah.webp" alt="" decoding="async">
+        <img class="layer bawah merah m-kanan" src="assets/bunga-merah-r.webp" alt="" decoding="async">
+        <img class="layer bawah p-kiri" src="assets/peony-tengah.webp" alt="" decoding="async">
+        <img class="layer bawah p-kanan" src="assets/peony-kanan.webp" alt="" decoding="async">
+        <img class="layer bawah p-depan" src="assets/bunga-depan-kanan.webp" alt="" decoding="async">
+        <img class="layer bawah p-tengah" src="assets/kuning-2.webp" alt="" decoding="async">
+        <img class="layer bawah p-vintage" src="assets/bunga-vintage-daun.webp" alt="" decoding="async">
+        <img class="layer kupu k1" src="assets/kupu-1.webp" alt="" decoding="async">
+        <img class="layer kupu k2" src="assets/kupu-2.webp" alt="" decoding="async">
+        <img class="layer kupu k3" src="assets/kupu-3.webp" alt="" decoding="async">
+        <div class="judul">
+          <p class="kecil">The Wedding of</p>
+          <h1>Putri</h1><span class="dan">&amp;</span>
+          <h1>Qolbi</h1>
+        </div>
+        <img class="layer bawah custom-2" src="assets/bunga-kecil-1.webp" alt="" decoding="async">
+        <img class="layer bawah custom-3" src="assets/bunga-kecil-3.webp" alt="" decoding="async">
+        <img class="layer bawah custom-4" src="assets/daun-kecil.webp" alt="" decoding="async">
+        <!-- DEV:LAYERS:END -->
+        <div class="ayat-hero">
+          <div class="ayat-kartu">
+            <p class="bismillah" id="bismillah" lang="ar" dir="rtl"></p>
+            <p class="emas" id="salam"></p>
+            <p class="ayat-arab" id="ayat-arab" lang="ar" dir="rtl"></p>
+            <p id="ayat"></p>
+          </div>
+        </div>
+        <div class="scroll-hint">Scroll ↓</div>
+      </div>
+    </section>
+
+    <main id="konten">
+      <div class="konten-bg"></div>
+      <div class="pembatas"></div>
+      <section class="sec" id="mempelai"></section>
+      <section class="sec" id="acara"></section>
+      <section class="sec sec-hitung">
+        <!-- DEV:HITUNG_ASSET:START -->
+        <img class="hitung-hiasan" src="assets/kuning-1-r.webp" alt="" loading="lazy" decoding="async">
+        <!-- DEV:HITUNG_ASSET:END -->
+        <h2 class="reveal">Menuju Hari Bahagia</h2>
+        <div class="hitung reveal" id="hitung"></div>
+      </section>
+      <section class="sec" id="amplop"></section>
+      <section class="sec sec-ucapan" id="ucapan">
+        <!-- DEV:UCAPAN_ASSET:START -->
+        <img class="ucapan-hiasan" src="assets/kuning-1.webp" alt="" loading="lazy" decoding="async">
+        <!-- DEV:UCAPAN_ASSET:END -->
+        <h2 class="reveal">Kehadiran &amp; Ucapan</h2>
+        <form class="reveal form" id="form-ucapan">
+          <div class="form-row">
+            <input id="f-nama" placeholder="Nama Anda" autocomplete="name">
+            <select id="f-hadir" aria-label="Konfirmasi Kehadiran">
+              <option value="Hadir">Hadir</option>
+              <option value="Tidak hadir">Tidak hadir</option>
+              <option value="Masih ragu">Masih ragu</option>
+            </select>
+          </div>
+          <textarea id="f-ucap" rows="3" placeholder="Tulis doa &amp; ucapan untuk mempelai..."></textarea>
+          <p class="form-info" id="f-info" aria-live="polite"></p>
+          <div class="form-aksi">
+            <button id="f-kirim" type="submit">Kirim Ucapan</button>
+            <button id="f-wa" type="button" class="btn-outline">Via WhatsApp</button>
+          </div>
+        </form>
+        <div class="ucapan-list reveal" id="ucapan-list" aria-live="polite"></div>
+      </section>
+      <section class="sec penutup">
+        <div class="penutup-bingkai reveal">
+          <!-- DEV:PENUTUP_LAYERS:START -->
+          <img class="penutup-bunga pb-daun-kiri" src="assets/daun-vintage.webp" alt="" loading="lazy" decoding="async">
+          <img class="penutup-bunga pb-daun-kanan" src="assets/daun-vintage-r.webp" alt="" loading="lazy" decoding="async">
+          <img class="penutup-foto" src="assets/penutup-mempelai.webp" alt="Putri &amp; Qolbi" loading="lazy" decoding="async">
+          <img class="penutup-bunga pb-kiri" src="assets/peony-tengah.webp" alt="" loading="lazy" decoding="async">
+          <img class="penutup-bunga pb-kanan" src="assets/bunga-depan-kanan.webp" alt="" loading="lazy" decoding="async">
+          <img class="penutup-bunga pb-tengah" src="assets/bunga-merah-r.webp" alt="" loading="lazy" decoding="async">
+          <!-- DEV:PENUTUP_LAYERS:END -->
+        </div>
+        <div class="kartu doa-penutup reveal" id="doa"></div>
+        <p class="reveal" id="tutup"></p>
+        <h2 class="reveal nama">Putri &amp; Qolbi</h2>
+      </section>
+    </main>
+    <img id="pemandu" src="assets/kupu-1.webp" alt="" loading="lazy" decoding="async">
+    <audio id="bgm" preload="none" loop></audio>
+    <button id="btn-musik" type="button" aria-label="Putar atau jeda musik" aria-pressed="false" title="Musik">
+      <svg class="ic-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 18V5l12-2v13" />
+        <circle cx="6" cy="18" r="3" />
+        <circle cx="18" cy="16" r="3" />
+      </svg>
+      <svg class="ic-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 18V5l12-2v13" />
+        <circle cx="6" cy="18" r="3" />
+        <circle cx="18" cy="16" r="3" />
+        <line x1="3" y1="3" x2="21" y2="21" />
+      </svg>
+    </button>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+  <script src="script.js?v=12"></script>
+  <script>
+    (() => {
+      const loadDev = () => {
+        if (document.getElementById('dev-script')) return;
+        const s = document.createElement('script');
+        s.id = 'dev-script';
+        s.src = 'dev.js?v=7';
+        document.body.appendChild(s);
+      };
+      if (new URLSearchParams(location.search).has('dev') || location.hash === '#dev') loadDev();
+      addEventListener('keydown', e => {
+        if ((e.altKey || (e.ctrlKey && e.shiftKey)) && e.key.toLowerCase() === 'd') {
+          e.preventDefault();
+          loadDev();
+        }
+      });
+    })();
+  </script>
+</body>
+
+</html>
