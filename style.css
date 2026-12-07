@@ -16,12 +16,32 @@
 
 html,
 body {
+    color-scheme: light only;
+    forced-color-adjust: none;
     background: var(--krem);
+    background-color: #F4EFE6;
     color: var(--marun);
     font-family: 'Lora', Georgia, serif;
     font-variant-numeric: lining-nums tabular-nums;
     font-size: 16px;
-    line-height: 1.65
+    line-height: 1.65;
+    scrollbar-width: none;
+    -ms-overflow-style: none
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.ayat-kartu::-webkit-scrollbar,
+.ucapan-list::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0
+}
+
+.ayat-kartu,
+.ucapan-list {
+    scrollbar-width: none;
+    -ms-overflow-style: none
 }
 
 body.terkunci {
@@ -257,16 +277,16 @@ textarea:focus-visible {
 }
 
 .a-kiri {
-    left: -56%;
-    top: -6.5%;
+    left: -53%;
+    top: 1%;
     width: 96%;
     z-index: 1;
     rotate: 163deg
 }
 
 .a-kanan {
-    right: -56%;
-    top: -6%;
+    right: -64%;
+    top: -1.5%;
     width: 97%;
     z-index: 0;
     rotate: -180deg
@@ -1306,9 +1326,7 @@ textarea:focus {
     flex-direction: column;
     gap: 10px;
     padding: 2px 4px 4px;
-    text-align: left;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(201, 162, 75, .6) transparent
+    text-align: left
 }
 
 .ucapan-item {
@@ -1325,6 +1343,7 @@ textarea:focus {
         opacity: 0;
         transform: translateY(-8px)
     }
+
     to {
         opacity: 1;
         transform: translateY(0)
@@ -1544,9 +1563,12 @@ textarea:focus {
 }
 
 @keyframes musik-denyut {
-    0%, 100% {
+
+    0%,
+    100% {
         transform: scale(1)
     }
+
     50% {
         transform: scale(1.1)
     }
@@ -1565,6 +1587,7 @@ textarea:focus {
         height: 100vh;
         height: 100dvh
     }
+
     #btn-musik.aktif .ic-on,
     .scroll-hint-arrow {
         animation: none

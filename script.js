@@ -385,7 +385,27 @@ lenis.on('scroll', ScrollTrigger.update);
 gsap.ticker.add(t => lenis.raf(t * 1000));
 gsap.ticker.lagSmoothing(0);
 lenis.stop();
+const enterFullscreen = () => {
+  if (document.getElementById('dev-panel')) return;
+  if (document.fullscreenElement || document.webkitFullscreenElement) return;
+  const root = document.documentElement;
+  const req = root.requestFullscreen || root.webkitRequestFullscreen || root.msRequestFullscreen;
+  if (!req) return;
+  try {
+    const p = req.call(root, { navigationUI: 'hide' });
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  } catch {}
+};
+
+// Coba fullscreen langsung saat masuk link (bekerja pada WebView/browser yang mengizinkan),
+// lalu otomatis masuk fullscreen pada sentuhan/klik pertama di browser standar (syarat keamanan browser).
+enterFullscreen();
+['pointerdown', 'click'].forEach(ev => {
+  addEventListener(ev, () => enterFullscreen(), { once: true, passive: true });
+});
+
 $('#btn-buka').onclick = () => {
+  enterFullscreen();
   document.body.classList.remove('terkunci'); lenis.start();
   lenis.scrollTo('#hero', { duration: 1.2, onComplete: () => showScrollHintIfNeeded() });
   scheduleScrollHintIdle();
@@ -801,6 +821,14 @@ const syncStageMetrics = () => {
 };
 addEventListener('resize', syncStageMetrics, { passive: true });
 window.visualViewport?.addEventListener('resize', syncStageMetrics, { passive: true });
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => {
+  document.addEventListener(ev, () => {
+    lastStageH = 0;
+    syncStageMetrics();
+    buildTimeline({ progress: tl ? tl.progress() : 0 });
+    ScrollTrigger.refresh();
+  });
+});
 addEventListener('load', () => {
   if (document.getElementById('dev-panel')) return;
   buildTimeline({ progress: tl ? tl.progress() : 0 });
@@ -1000,7 +1028,7 @@ function buildKontenScroll() {
   gsap.utils.toArray('#konten .pembatas').forEach(el =>
     animIn(el, { opacity: 0, scaleX: 0.2 }, el, { start: 'top 86%', duration: 0.9, ease: 'power3.out' }));
 
-  gsap.utils.toArray('#konten .sec > h2').forEach(el =>
+  gsap.utils.toArray('#konten .sec > h2:not(.nama)').forEach(el =>
     animIn(el, { opacity: 0, y: 52, scale: 0.72, rotation: -3, letterSpacing: '0.18em', filter: 'blur(10px)' }, el, {
       start: 'top 80%', duration: 1.0, ease: 'back.out(1.6)'
     }));
@@ -1069,8 +1097,18 @@ function buildKontenScroll() {
       start: 'top 88%', stagger: 0.05, duration: 0.65, ease: 'back.out(1.5)'
     });
   }
-  animIn('.penutup .nama', { opacity: 0, y: 48, scale: 0.65, letterSpacing: '0.14em', filter: 'blur(12px)' }, '.penutup .nama', {
-    start: 'top 90%', duration: 1.1, ease: 'back.out(1.7)'
+  animIn('.penutup .nama', { opacity: 0, y: 24, scale: 0.84, filter: 'blur(8px)' }, '.penutup .nama', {
+    start: 'top 99%', duration: 0.95, ease: 'back.out(1.6)'
+  });
+
+  let lazyRefreshTimer = null;
+  document.querySelectorAll('#konten img[loading="lazy"]').forEach(img => {
+    if (!img.complete) {
+      img.addEventListener('load', () => {
+        clearTimeout(lazyRefreshTimer);
+        lazyRefreshTimer = setTimeout(() => ScrollTrigger.refresh(), 120);
+      }, { once: true });
+    }
   });
 
   gsap.utils.toArray('.hitung-hiasan, .ucapan-hiasan, #acara .acara-asset').forEach(el => {
