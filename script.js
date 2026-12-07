@@ -387,7 +387,8 @@ gsap.ticker.lagSmoothing(0);
 lenis.stop();
 $('#btn-buka').onclick = () => {
   document.body.classList.remove('terkunci'); lenis.start();
-  lenis.scrollTo('#hero', { duration: 1.2 });
+  lenis.scrollTo('#hero', { duration: 1.2, onComplete: () => showScrollHintIfNeeded() });
+  scheduleScrollHintIdle();
   playMusik();
 };
 
@@ -686,7 +687,7 @@ function buildTimeline({ lockScroll = false, progress = null } = {}) {
     tl.scrollTrigger?.kill();
     tl.kill();
   }
-  gsap.set('#hero .stage .layer, #hero .stage .judul, #hero .stage .judul .kecil, #hero .stage .judul h1, #hero .stage .judul .dan, .pintu-stage, .pintu-kiri, .pintu-kanan, .ayat-hero, .ayat-kartu > *, .scroll-hint', {
+  gsap.set('#hero .stage .layer, #hero .stage .judul, #hero .stage .judul .kecil, #hero .stage .judul h1, #hero .stage .judul .dan, .pintu-stage, .pintu-kiri, .pintu-kanan, .ayat-hero, .ayat-kartu > *', {
     clearProps: 'xPercent,yPercent,x,y,scale,filter,opacity,rotation,rotationX,rotationY,letterSpacing'
   });
   gsap.set('.pintu-stage', { clearProps: 'left,top,bottom,width,height' });
@@ -722,8 +723,7 @@ function buildTimeline({ lockScroll = false, progress = null } = {}) {
     .fromTo('.bg', { scale: 1.35 }, { scale: 1, duration: 0.40, ease: 'power2.out' }, 0)
     .from('.kabut', { opacity: 0, duration: 0.26, ease: 'power1.out' }, 0.14)
     .from('.jauh', { opacity: 0, y: 24, duration: 0.26, ease: 'power2.out' }, 0.16)
-    .from('.pisang', { opacity: 0, y: 24, duration: 0.26, ease: 'power2.out' }, 0.16)
-    .to('.scroll-hint', { opacity: 0, duration: 0.06, ease: 'power1.in', immediateRender: false }, 0.94);
+    .from('.pisang', { opacity: 0, y: 24, duration: 0.26, ease: 'power2.out' }, 0.16);
 
   for (const [id, c] of Object.entries(ANIM_CONFIG.layers)) {
     if (id === 'judul') continue;
@@ -1081,6 +1081,82 @@ function buildKontenScroll() {
     kontenTweens.push(tw);
   });
 }
+
+/* ====== Idle Cue (Petunjuk Scroll Muncul Lagi Saat Diam di Hero) ====== */
+const scrollHintEl = document.getElementById('scroll-hint');
+const scrollHintTextEl = scrollHintEl?.querySelector('.scroll-hint-text');
+const scrollHintArrowEl = scrollHintEl?.querySelector('.scroll-hint-arrow');
+const isTouchDevice = matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+let scrollHintTimer = null;
+
+function getHeroProgress() {
+  if (tl) return tl.progress();
+  const hero = document.getElementById('hero');
+  if (!hero) return 1;
+  const max = Math.max(1, hero.offsetHeight - window.innerHeight);
+  return Math.max(0, Math.min(1, (window.scrollY - hero.offsetTop) / max));
+}
+
+function isInHeroArea() {
+  if (document.body.classList.contains('terkunci') || document.getElementById('dev-panel')) return false;
+  const hero = document.getElementById('hero');
+  if (!hero) return false;
+  const rect = hero.getBoundingClientRect();
+  return rect.top <= window.innerHeight * 0.45 && rect.bottom > window.innerHeight * 1.08 && getHeroProgress() < 0.90;
+}
+
+function updateScrollHintLabel() {
+  if (!scrollHintEl || !scrollHintTextEl || !scrollHintArrowEl) return;
+  const p = getHeroProgress();
+  scrollHintEl.dataset.dir = isTouchDevice ? 'up' : 'down';
+  scrollHintArrowEl.textContent = isTouchDevice ? '↑' : '↓';
+  if (p < 0.25) {
+    scrollHintTextEl.textContent = isTouchDevice ? 'Usap ke atas untuk masuk' : 'Scroll ke bawah untuk masuk';
+  } else if (p < 0.56) {
+    scrollHintTextEl.textContent = isTouchDevice ? 'Usap ke atas untuk buka pintu' : 'Scroll ke bawah untuk buka pintu';
+  } else {
+    scrollHintTextEl.textContent = isTouchDevice ? 'Terus usap ke atas' : 'Terus scroll ke bawah';
+  }
+}
+
+function hideScrollHint() {
+  scrollHintEl?.classList.add('is-hidden');
+}
+
+function showScrollHintIfNeeded() {
+  if (!scrollHintEl) return;
+  if (!isInHeroArea()) {
+    hideScrollHint();
+    return;
+  }
+  updateScrollHintLabel();
+  scrollHintEl.classList.remove('is-hidden');
+}
+
+function scheduleScrollHintIdle() {
+  clearTimeout(scrollHintTimer);
+  if (!isInHeroArea()) {
+    hideScrollHint();
+    return;
+  }
+  scrollHintTimer = setTimeout(showScrollHintIfNeeded, 1500);
+}
+
+const onScrollHintActivity = () => {
+  hideScrollHint();
+  scheduleScrollHintIdle();
+};
+lenis.on('scroll', onScrollHintActivity);
+addEventListener('scroll', onScrollHintActivity, { passive: true });
+scrollHintEl?.addEventListener('click', () => {
+  const hero = document.getElementById('hero');
+  if (!hero) return;
+  const target = Math.min(
+    window.scrollY + Math.round(window.innerHeight * 0.9),
+    hero.offsetTop + hero.offsetHeight - window.innerHeight + 40
+  );
+  lenis.scrollTo(target, { duration: 1.1 });
+});
 
 window.__DEV = {
   tl,
