@@ -7,12 +7,12 @@ const CONFIG = {
   "ayat": "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu merasa tenteram kepadanya. (QS. Ar-Rum: 21)",
   "mempelai": [
     {
-      "nama": "Nurul Syafutri Alfaini",
+      "nama": "Nurul Syarifutri Alfaini",
       "ortu": "Putri Bapak Drs. M. Syarif, S. Pd., MA & Ibu Nurlina",
       "foto": ""
     },
     {
-      "nama": "Ziad Al Qolbi",
+      "nama": "Ziad Al Qalbi",
       "ortu": "Putra Bapak Tohir & Ibu Amtinah Budiarti",
       "foto": ""
     }
@@ -23,14 +23,14 @@ const CONFIG = {
       "tanggal": "Ahad, 27 Desember 2026",
       "jam": "20.00 WIB s/d Selesai",
       "tempat": "JL. Pramuka, Gg. Permata RT 003/RW 003, Air putih, Bengkalis",
-      "maps": "https://maps.google.com"
+      "maps": "https://maps.app.goo.gl/Reqx6VEzdkPgmThC6?g_st=ic"
     },
     {
       "judul": "Resepsi",
       "tanggal": "Senin, 28 Desember 2026",
       "jam": "10.00 WIB s/d Selesai",
       "tempat": "JL. Pramuka, Gg. Permata RT 003/RW 003, Air putih, Bengkalis",
-      "maps": "https://maps.google.com"
+      "maps": "https://maps.app.goo.gl/Reqx6VEzdkPgmThC6?g_st=ic"
     }
   ],
   "targetISO": "2026-12-27T20:00:00+07:00",
@@ -43,7 +43,7 @@ const CONFIG = {
   ],
   "wa": "6283132442008",
   "musik": "assets/musik.mp3",
-  "doa": "Ya Allah, Tuhan Yang Maha Pengasih, kami memohon kepada-Mu agar Engkau memberkati perkawinan mereka. Kurniakanlah mereka kebahagiaan, saling memahami, dan kasih sayang yang berkekalan.\n\nYa Allah, limpahkanlah mereka rezeki yang mencukupi dan kesihatan yang baik. Lindungilah mereka daripada segala kesulitan dan berilah mereka kekuatan untuk menghadapi cabaran bersama.\n\nAnugerahkanlah mereka anak-anak yang soleh dan solehah, dan jadikanlah rumah tangga mereka penuh dengan keberkatan dan kedamaian.\n\nAamiin Ya Rabbal Alamin.",
+  "doa": "Ya Allah, sebagaimana Engkau menyatukan Adam dan Hawa, satukanlah kedua mempelai ini dalam pernikahan yang suci. Anugerahkanlah kebahagiaan yang abadi, saling memahami, dan saling menyayangi dalam ridha-Mu.\n\nYa Allah, jadikanlah mereka seperti Yusuf dan Zulaikha, yang sabar dalam ujian lalu dipertemukan dalam kebahagiaan. Jadikanlah rumah tangga mereka dipenuhi ketenangan dan kasih sayang, serta jadikanlah mereka pasangan yang saling melengkapi dan menguatkan.\n\nYa Allah, jadikanlah pernikahan ini seperti pernikahan Rasulullah SAW dan Sayyidatina Khadijah, yang dipenuhi kesetiaan dan keberkahan. Anugerahkanlah kepada mereka zuriat yang saleh dan salihah, penyejuk mata, dan pembawa kebaikan bagi keluarga.\n\nAamiin ya Rabbal 'alamin.",
   "tutup": "Merupakan kehormatan bagi kami atas kehadiran dan doa restu Anda. Wassalamualaikum Wr. Wb."
 };
 /* DEV:CONFIG:END */

@@ -7,7 +7,6 @@
     --emas-terang: #E3C16E;
     --sage: #7E8F6A
 }
-
 /* DEV:THEME:END */
 
 * {
@@ -290,8 +289,8 @@ textarea:focus-visible {
 }
 
 .a-kiri {
-    left: -56%;
-    top: -6.5%;
+    left: -59%;
+    top: 1%;
     width: 96%;
     z-index: 1;
     rotate: 163deg
@@ -485,7 +484,6 @@ textarea:focus-visible {
     rotate: 93deg;
     transform-origin: 50% 90% 0px
 }
-
 /* DEV:STYLES:END */
 
 .pintu-stage {
@@ -901,7 +899,6 @@ textarea:focus-visible {
     transform-origin: 50% 90% 0px;
     rotate: -33deg
 }
-
 /* DEV:MP_STYLES:END */
 
 .mp-bunga {
@@ -1027,7 +1024,6 @@ textarea:focus-visible {
     transform-origin: 80% 90% 0px;
     rotate: -8deg
 }
-
 /* DEV:ACARA_STYLES:END */
 
 .acara-grid {
@@ -1516,7 +1512,6 @@ textarea:focus {
     z-index: 2;
     transform-origin: 50% 90% 0px
 }
-
 /* DEV:EXTRA_STYLES:END */
 
 .doa-penutup {
