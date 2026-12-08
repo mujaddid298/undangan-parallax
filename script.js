@@ -262,7 +262,7 @@ tick(); setInterval(tick, 1000);
 const UCAPAN_KEY = 'undangan-melayu1-ucapan-v1';
 const UCAPAN_AWAL = [
   { nama: 'Keluarga Besar Pekanbaru', hadir: 'Hadir', teks: 'Barakallahu lakuma wa baraka alaikuma. Semoga menjadi keluarga yang sakinah, mawaddah, warahmah.', waktu: Date.now() - 3600000 * 3 },
-  { nama: 'Sahabat Kampus', hadir: 'Hadir', teks: 'Selamat menempuh hidup baru Putri & Qolbi! Semoga lancar sampai hari bahagia.', waktu: Date.now() - 3600000 * 8 }
+  { nama: 'Sahabat Kampus', hadir: 'Hadir', teks: 'Selamat menempuh hidup baru Putri & Qalbi! Semoga lancar sampai hari bahagia.', waktu: Date.now() - 3600000 * 8 }
 ];
 const loadUcapan = () => {
   try {
