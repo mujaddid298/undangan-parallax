@@ -261,7 +261,7 @@ tick(); setInterval(tick, 1000);
 
 const UCAPAN_KEY = 'undangan-melayu1-ucapan-v1';
 const UCAPAN_AWAL = [
-  { nama: 'Keluarga Besar Pekanbaru', hadir: 'Hadir', teks: 'Barakallahu lakuma wa baraka alaikuma. Semoga menjadi keluarga yang sakinah, mawaddah, warahmah.', waktu: Date.now() - 3600000 * 3 },
+
   { nama: 'Sahabat Kampus', hadir: 'Hadir', teks: 'Selamat menempuh hidup baru Putri & Qalbi! Semoga lancar sampai hari bahagia.', waktu: Date.now() - 3600000 * 8 }
 ];
 const loadUcapan = () => {
@@ -338,7 +338,7 @@ const predecodeHeroImgs = () => {
     if (idx >= imgs.length) return;
     const img = imgs[idx++];
     const run = () => {
-      if (typeof img.decode === 'function') img.decode().catch(() => {}).finally(next);
+      if (typeof img.decode === 'function') img.decode().catch(() => { }).finally(next);
       else next();
     };
     if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 600 });
@@ -404,8 +404,11 @@ if (bgm) {
 }
 
 /* ====== Animasi ====== */
-if (hasGsap) gsap.registerPlugin(ScrollTrigger);
-const lenis = typeof Lenis !== 'undefined' ? new Lenis({ lerp: 0.08 }) : null;
+if (hasGsap) {
+  gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true });
+}
+const lenis = typeof Lenis !== 'undefined' ? new Lenis({ lerp: 0.14 }) : null;
 if (lenis) {
   if (hasGsap) {
     lenis.on('scroll', ScrollTrigger.update);
@@ -422,8 +425,8 @@ const enterFullscreen = () => {
   if (!req) return;
   try {
     const p = req.call(root, { navigationUI: 'hide' });
-    if (p && typeof p.catch === 'function') p.catch(() => {});
-  } catch {}
+    if (p && typeof p.catch === 'function') p.catch(() => { });
+  } catch { }
 };
 
 let isEnteringHero = false;
@@ -465,15 +468,43 @@ function scrollToWeddingOf({ duration = 1.1, lock = false, force = false } = {})
   }
 }
 
+let kontenPredecoded = false;
+const predecodeKontenImgs = () => {
+  if (kontenPredecoded) return;
+  kontenPredecoded = true;
+  const imgs = [...document.querySelectorAll('#konten img[loading="lazy"]')];
+  let idx = 0;
+  let changed = false;
+  const next = () => {
+    if (idx >= imgs.length) {
+      if (changed && hasGsap && !document.getElementById('dev-panel')) {
+        requestAnimationFrame(() => ScrollTrigger.refresh());
+      }
+      return;
+    }
+    const img = imgs[idx++];
+    const run = () => {
+      if (!img.complete) changed = true;
+      img.loading = 'eager';
+      if (typeof img.decode === 'function') img.decode().catch(() => { }).finally(next);
+      else next();
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 600 });
+    else setTimeout(run, 16);
+  };
+  next();
+};
+
 $('#btn-buka').onclick = () => {
   ensurePostHeroInit();
   document.body.classList.remove('terkunci');
   isEnteringHero = true;
   if (lenis) lenis.start();
-  scrollToWeddingOf({ duration: 2.0, lock: true, force: true });
+  scrollToWeddingOf({ duration: 1.8, lock: true, force: true });
   scheduleScrollHintIdle();
   playMusik();
   enterFullscreen();
+  predecodeKontenImgs();
 };
 
 /* DEV:ANIM:START */
@@ -872,14 +903,18 @@ function buildTimeline({ lockScroll = false, progress = null } = {}) {
 let lastStageW = 0;
 let lastStageH = 0;
 let lastIstanaW = 0;
-const syncStageMetrics = () => {
+let resizeSyncTimer = null;
+const syncStageMetrics = ({ forceHeight = false } = {}) => {
   if (!hasGsap) return;
   const st = document.querySelector('#hero .stage');
   const ist = document.querySelector('#hero .stage .istana');
   if (!st || document.getElementById('dev-panel')) return;
   const istW = ist?.offsetWidth || 0;
   if (!lastStageW) { lastStageW = st.clientWidth; lastStageH = st.clientHeight; lastIstanaW = istW; return; }
-  if (st.clientWidth !== lastStageW || Math.abs(st.clientHeight - lastStageH) > 8 || istW !== lastIstanaW) {
+  const widthChanged = st.clientWidth !== lastStageW || istW !== lastIstanaW;
+  const heightDiff = Math.abs(st.clientHeight - lastStageH);
+  const heightChanged = (forceHeight && heightDiff > 8) || (heroInView && heightDiff > 90);
+  if (widthChanged || heightChanged) {
     lastStageW = st.clientWidth;
     lastStageH = st.clientHeight;
     lastIstanaW = istW;
@@ -887,25 +922,29 @@ const syncStageMetrics = () => {
     ScrollTrigger.refresh();
   }
 };
-addEventListener('resize', syncStageMetrics, { passive: true });
-window.visualViewport?.addEventListener('resize', syncStageMetrics, { passive: true });
+const scheduleStageSync = () => {
+  clearTimeout(resizeSyncTimer);
+  resizeSyncTimer = setTimeout(() => syncStageMetrics(), 160);
+};
+addEventListener('resize', scheduleStageSync, { passive: true });
+window.visualViewport?.addEventListener('resize', scheduleStageSync, { passive: true });
 let fsRaf = 0;
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => {
   document.addEventListener(ev, () => {
     cancelAnimationFrame(fsRaf);
     fsRaf = requestAnimationFrame(() => {
-      lastStageH = 0;
-      syncStageMetrics();
+      syncStageMetrics({ forceHeight: true });
       if (isEnteringHero) scrollToWeddingOf({ duration: 1.8, lock: true, force: true });
     });
   });
 });
 addEventListener('load', () => {
   if (!hasGsap || document.getElementById('dev-panel')) return;
-  syncStageMetrics();
+  syncStageMetrics({ forceHeight: true });
   ScrollTrigger.refresh();
 }, { once: true });
 
+let pemanduVisible = false;
 function buildPemandu() {
   if (!hasGsap) return;
   if (pemanduTl) {
@@ -917,8 +956,14 @@ function buildPemandu() {
   const w = Math.min(innerWidth, 480) * 0.32;
   gsap.to(el, {
     opacity: 1,
-    duration: 0.4,
-    scrollTrigger: { trigger: '#hero', start: 'top 45%', toggleActions: 'play none none reverse' }
+    duration: 0.35,
+    scrollTrigger: {
+      trigger: '#hero',
+      start: 'top 45%',
+      toggleActions: 'play none none reverse',
+      onEnter: () => { pemanduVisible = true; },
+      onLeaveBack: () => { pemanduVisible = false; }
+    }
   });
   pemanduTl = gsap.timeline({
     scrollTrigger: {
@@ -926,7 +971,7 @@ function buildPemandu() {
       start: 'top top',
       endTrigger: '#konten',
       end: 'bottom bottom',
-      scrub: 1.2
+      scrub: 0.5
     }
   });
   pemanduTl
@@ -941,8 +986,57 @@ function buildPemandu() {
     .to(el, { x: 0, y: '68vh', rotation: -4, scale: 1.15, duration: 0.06, ease: 'sine.out' });
 }
 
+let idleObserver = null;
+const sectionIdleMap = new Map();
+const sectionVisibleMap = new Map();
+
+function syncSectionIdleState(sec) {
+  const tweens = sectionIdleMap.get(sec);
+  if (!tweens) return;
+  if (window.__DEV?.paused || document.hidden) {
+    tweens.forEach(t => t.pause());
+    return;
+  }
+  if (document.getElementById('dev-panel')) {
+    tweens.forEach(t => t.resume());
+    return;
+  }
+  const visible = sectionVisibleMap.get(sec) !== false;
+  tweens.forEach(t => visible ? t.resume() : t.pause());
+}
+
+function registerIdleTween(el, tw) {
+  idleTweens.push(tw);
+  const sec = el.closest('#hero, #konten .sec');
+  if (!sec) return;
+  let list = sectionIdleMap.get(sec);
+  if (!list) {
+    list = [];
+    sectionIdleMap.set(sec, list);
+  }
+  list.push(tw);
+}
+
+function observeIdleSections() {
+  idleObserver?.disconnect();
+  if (!('IntersectionObserver' in window)) return;
+  idleObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      sectionVisibleMap.set(entry.target, entry.isIntersecting);
+      syncSectionIdleState(entry.target);
+    }
+  }, { rootMargin: '140px 0px' });
+  sectionIdleMap.forEach((_, sec) => {
+    sectionVisibleMap.set(sec, true);
+    idleObserver.observe(sec);
+  });
+}
+
 function buildIdle() {
   if (!hasGsap) return;
+  idleObserver?.disconnect();
+  sectionIdleMap.clear();
+  sectionVisibleMap.clear();
   idleTweens.forEach(t => t.kill());
   idleTweens.length = 0;
   document.querySelectorAll('#hero .stage .layer, #hero .stage .judul, .penutup-bunga, .mp-bunga, .acara-asset, .hitung-hiasan, .ucapan-hiasan').forEach(el => {
@@ -977,7 +1071,7 @@ function buildIdle() {
     if (tw) {
       tw.timeScale(speed);
       if (window.__DEV?.paused) tw.pause();
-      idleTweens.push(tw);
+      registerIdleTween(el, tw);
     }
     idx++;
   }
@@ -988,7 +1082,7 @@ function buildIdle() {
     el._devSway = { tween: tw, amp: 2.6, dur, phase, kind: 'bunga' };
     tw.timeScale(speed);
     if (window.__DEV?.paused) tw.pause();
-    idleTweens.push(tw);
+    registerIdleTween(el, tw);
   });
   document.querySelectorAll('.mp-bunga').forEach((el, i) => {
     const amp = el.classList.contains('mp-d-kiri') || el.classList.contains('mp-d-kanan') ? 2.2 : 3.2;
@@ -998,7 +1092,7 @@ function buildIdle() {
     el._devSway = { tween: tw, amp, dur, phase, kind: 'bunga' };
     tw.timeScale(speed);
     if (window.__DEV?.paused) tw.pause();
-    idleTweens.push(tw);
+    registerIdleTween(el, tw);
   });
   document.querySelectorAll('.hitung-hiasan, .ucapan-hiasan').forEach((el, i) => {
     const dur = 3.8 + i * 0.5;
@@ -1007,7 +1101,7 @@ function buildIdle() {
     el._devSway = { tween: tw, amp: 2.8, dur, phase, kind: 'bunga' };
     tw.timeScale(speed);
     if (window.__DEV?.paused) tw.pause();
-    idleTweens.push(tw);
+    registerIdleTween(el, tw);
   });
   document.querySelectorAll('.acara-asset').forEach((el, i) => {
     const amp = el.classList.contains('ac-kanan-atas') ? 2.6 : 3.2;
@@ -1017,8 +1111,9 @@ function buildIdle() {
     el._devSway = { tween: tw, amp, dur, phase, kind: 'bunga' };
     tw.timeScale(speed);
     if (window.__DEV?.paused) tw.pause();
-    idleTweens.push(tw);
+    registerIdleTween(el, tw);
   });
+  observeIdleSections();
 }
 
 buildTimeline();
@@ -1039,7 +1134,7 @@ const preloadKupu = () => {
   [1, 2, 3].forEach(n => {
     const img = new Image();
     img.src = `assets/kupu-${n}.webp`;
-    img.decode?.().catch(() => {});
+    img.decode?.().catch(() => { });
   });
 };
 setInterval(() => {
@@ -1051,12 +1146,13 @@ setInterval(() => {
       if (!kupuImgs[i].dataset.devAsset) kupuImgs[i].src = `assets/kupu-${(f + i) % 3 + 1}.webp`;
     }
   }
-  if (pemEl && parseFloat(getComputedStyle(pemEl).opacity) > 0) pemEl.src = `assets/kupu-${f % 3 + 1}.webp`;
+  if (pemEl && pemanduVisible) pemEl.src = `assets/kupu-${f % 3 + 1}.webp`;
 }, 260);
 
 document.addEventListener('visibilitychange', () => {
   if (window.__DEV?.paused) return;
-  idleTweens.forEach(t => document.hidden ? t.pause() : t.resume());
+  if (sectionIdleMap.size) sectionIdleMap.forEach((_, sec) => syncSectionIdleState(sec));
+  else idleTweens.forEach(t => document.hidden ? t.pause() : t.resume());
 });
 
 /* parallax pointer (khusus mouse/trackpad, hemat baterai di HP) */
@@ -1070,14 +1166,6 @@ if (hasGsap && matchMedia('(pointer: fine)').matches) {
 }
 
 const kontenTweens = [];
-function splitWords(el) {
-  if (!el || el.dataset.splitDone) return el?.querySelectorAll('.anim-word') || [];
-  const text = (el.textContent || '').trim();
-  if (!text) return [];
-  el.dataset.splitDone = '1';
-  el.innerHTML = text.split(/\s+/).map(w => `<span class="anim-word">${escHtml(w)}</span>`).join(' ');
-  return el.querySelectorAll('.anim-word');
-}
 
 function clearKontenScroll() {
   if (!hasGsap) return;
@@ -1086,7 +1174,7 @@ function clearKontenScroll() {
     t.scrollTrigger?.kill();
     t.kill();
   }
-  gsap.set('#konten .pembatas, #konten h2, #konten .kartu, #konten .form, #konten .ucapan-list, #konten .mempelai-bingkai, #konten .mempelai, #konten .mempelai-dan, #konten .mempelai h2, #konten .mempelai p, #konten .acara-asset, #konten .acara-tag, #konten .acara-row, #konten .acara-btn, #konten .hitung > div, #konten .hitung-hiasan, #konten .ucapan-hiasan, #konten #amplop b, #konten #amplop p, #konten #amplop button, #konten .penutup-bingkai, #konten #doa p, #konten #tutup, #konten .penutup .nama, #konten .anim-word', {
+  gsap.set('#konten .pembatas, #konten h2, #konten .kartu, #konten .form, #konten .ucapan-list, #konten .mempelai-bingkai, #konten .mempelai, #konten .mempelai-dan, #konten .mempelai h2, #konten .mempelai p, #konten .acara-asset, #konten .acara-tag, #konten .acara-row, #konten .acara-btn, #konten .hitung > div, #konten .hitung-hiasan, #konten .ucapan-hiasan, #konten #amplop b, #konten #amplop p, #konten #amplop button, #konten .penutup-bingkai, #konten #doa p, #konten #tutup, #konten .penutup .nama', {
     clearProps: 'opacity,transform,filter,letterSpacing'
   });
 }
@@ -1094,7 +1182,7 @@ function clearKontenScroll() {
 function buildKontenScroll() {
   clearKontenScroll();
   if (!hasGsap || reduce || document.getElementById('dev-panel')) return;
-  const animIn = (targets, fromVars, trigger, { start = 'top 88%', stagger = 0, duration = 0.75, ease = 'power2.out' } = {}) => {
+  const animIn = (targets, fromVars, trigger, { start = 'top 88%', stagger = 0, duration = 0.68, ease = 'power2.out' } = {}) => {
     const els = gsap.utils.toArray(targets);
     if (!els.length) return;
     const trig = trigger ? (typeof trigger === 'string' ? document.querySelector(trigger) : trigger) : els[0];
@@ -1104,107 +1192,87 @@ function buildKontenScroll() {
       duration,
       stagger,
       ease,
-      scrollTrigger: { trigger: trig, start, toggleActions: 'play none none reverse' }
+      clearProps: 'transform,opacity',
+      scrollTrigger: { trigger: trig, start, once: true }
     });
     kontenTweens.push(tw);
   };
 
   gsap.utils.toArray('#konten .pembatas').forEach(el =>
-    animIn(el, { opacity: 0, scaleX: 0.2 }, el, { start: 'top 86%', duration: 0.9, ease: 'power3.out' }));
+    animIn(el, { opacity: 0, scaleX: 0.25 }, el, { start: 'top 90%', duration: 0.75, ease: 'power3.out' }));
 
   gsap.utils.toArray('#konten .sec > h2:not(.nama)').forEach(el =>
-    animIn(el, { opacity: 0, y: 36, scale: 0.9 }, el, {
-      start: 'top 82%', duration: 0.75, ease: 'power3.out'
+    animIn(el, { opacity: 0, y: 28, scale: 0.94 }, el, {
+      start: 'top 86%', duration: 0.65, ease: 'power3.out'
     }));
 
-  animIn('#mempelai .mempelai-bingkai', { opacity: 0, y: 50, scale: 0.82 }, '#mempelai .mempelai-bingkai', {
-    start: 'top 82%', duration: 0.9, ease: 'power3.out'
+  animIn('#mempelai .mempelai-bingkai', { opacity: 0, y: 36, scale: 0.9 }, '#mempelai .mempelai-bingkai', {
+    start: 'top 86%', duration: 0.75, ease: 'power3.out'
   });
   animIn('#mempelai .mempelai:first-of-type', {
-    opacity: 0, x: -48, scale: 0.92
-  }, '#mempelai .mempelai-nama', { start: 'top 82%', duration: 0.75, ease: 'power3.out' });
+    opacity: 0, x: -32
+  }, '#mempelai .mempelai-nama', { start: 'top 86%', duration: 0.65, ease: 'power3.out' });
   animIn('#mempelai .mempelai-dan', {
-    opacity: 0, scale: 0.5
-  }, '#mempelai .mempelai-nama', { start: 'top 82%', duration: 0.7, ease: 'back.out(1.7)' });
+    opacity: 0, scale: 0.6
+  }, '#mempelai .mempelai-nama', { start: 'top 86%', duration: 0.6, ease: 'back.out(1.5)' });
   animIn('#mempelai .mempelai:last-of-type', {
-    opacity: 0, x: 48, scale: 0.92
-  }, '#mempelai .mempelai-nama', { start: 'top 82%', duration: 0.75, ease: 'power3.out' });
-  gsap.utils.toArray('#mempelai .mempelai p').forEach(p => {
-    animIn(splitWords(p), { opacity: 0, y: 20, scale: 0.88 }, p, {
-      start: 'top 85%', stagger: 0.04, duration: 0.55, ease: 'back.out(1.4)'
-    });
+    opacity: 0, x: 32
+  }, '#mempelai .mempelai-nama', { start: 'top 86%', duration: 0.65, ease: 'power3.out' });
+  animIn('#mempelai .mempelai p', { opacity: 0, y: 16 }, '#mempelai .mempelai-nama', {
+    start: 'top 84%', stagger: 0.1, duration: 0.55, ease: 'power2.out'
   });
 
-  animIn('#acara .ac-merah-kiri, #acara .ac-bawah-kiri', { opacity: 0, x: -75, rotation: -10, scale: 0.8 }, '#acara', {
-    start: 'top 80%', stagger: 0.12, duration: 0.85, ease: 'back.out(1.4)'
+  animIn('#acara .ac-merah-kiri, #acara .ac-bawah-kiri', { opacity: 0, x: -48 }, '#acara', {
+    start: 'top 84%', stagger: 0.1, duration: 0.7, ease: 'power3.out'
   });
-  animIn('#acara .ac-kanan-atas, #acara .ac-merah-kanan, #acara .ac-bawah-kanan', { opacity: 0, x: 75, rotation: 10, scale: 0.8 }, '#acara', {
-    start: 'top 80%', stagger: 0.12, duration: 0.85, ease: 'back.out(1.4)'
+  animIn('#acara .ac-kanan-atas, #acara .ac-merah-kanan, #acara .ac-bawah-kanan', { opacity: 0, x: 48 }, '#acara', {
+    start: 'top 84%', stagger: 0.1, duration: 0.7, ease: 'power3.out'
   });
   gsap.utils.toArray('#acara .acara-kartu').forEach(card => {
-    animIn(card, { opacity: 0, y: 72, scale: 0.85, rotationX: 14, transformPerspective: 800 }, card, { start: 'top 84%', duration: 0.9, ease: 'back.out(1.4)' });
-    const inner = card.querySelectorAll('.acara-tag, h2, .acara-garis, .acara-meta, .acara-row:not(.acara-lokasi), .acara-btn');
-    animIn(inner, { opacity: 0, y: 22, scale: 0.92 }, card, { start: 'top 80%', stagger: 0.08, duration: 0.6, ease: 'back.out(1.3)' });
-    const locSpan = card.querySelector('.acara-lokasi span');
-    if (locSpan) {
-      animIn(splitWords(locSpan), { opacity: 0, y: 14, scale: 0.9 }, card, { start: 'top 80%', stagger: 0.035, duration: 0.45, ease: 'power2.out' });
-    }
+    animIn(card, { opacity: 0, y: 40, scale: 0.95 }, card, { start: 'top 86%', duration: 0.7, ease: 'power3.out' });
+    const inner = card.querySelectorAll('.acara-tag, h2, .acara-garis, .acara-meta, .acara-btn');
+    animIn(inner, { opacity: 0, y: 16 }, card, { start: 'top 84%', stagger: 0.06, duration: 0.5, ease: 'power2.out' });
   });
 
-  animIn('.sec-hitung .hitung-hiasan', { opacity: 0, x: 65, rotation: 12, scale: 0.82 }, '.sec-hitung', { start: 'top 82%', duration: 0.85, ease: 'back.out(1.4)' });
-  animIn('#hitung > div', { opacity: 0, y: 50, scale: 0.55, rotation: -8 }, '#hitung', {
-    start: 'top 84%', stagger: 0.11, duration: 0.8, ease: 'back.out(1.8)'
+  animIn('.sec-hitung .hitung-hiasan', { opacity: 0, x: 42 }, '.sec-hitung', { start: 'top 86%', duration: 0.7, ease: 'power3.out' });
+  animIn('#hitung > div', { opacity: 0, y: 32, scale: 0.85 }, '#hitung', {
+    start: 'top 86%', stagger: 0.08, duration: 0.6, ease: 'back.out(1.5)'
   });
 
   gsap.utils.toArray('#amplop .kartu').forEach(card => {
-    animIn(card, { opacity: 0, y: 65, scale: 0.86, rotation: 1.5 }, card, { start: 'top 84%', duration: 0.85, ease: 'back.out(1.4)' });
-    animIn(card.querySelectorAll('b, p, button'), { opacity: 0, y: 20, scale: 0.92 }, card, {
-      start: 'top 80%', stagger: 0.09, duration: 0.55, ease: 'back.out(1.3)'
+    animIn(card, { opacity: 0, y: 36, scale: 0.95 }, card, { start: 'top 86%', duration: 0.68, ease: 'power3.out' });
+    animIn(card.querySelectorAll('b, p, button'), { opacity: 0, y: 14 }, card, {
+      start: 'top 84%', stagger: 0.06, duration: 0.45, ease: 'power2.out'
     });
   });
 
-  animIn('.sec-ucapan .ucapan-hiasan', { opacity: 0, x: -65, rotation: -12, scale: 0.82 }, '.sec-ucapan', { start: 'top 82%', duration: 0.85, ease: 'back.out(1.4)' });
-  animIn('#form-ucapan', { opacity: 0, y: 60, scale: 0.88 }, '#form-ucapan', { start: 'top 84%', duration: 0.85, ease: 'back.out(1.35)' });
-  animIn('#form-ucapan .form-row, #form-ucapan textarea, #form-ucapan .form-aksi', {
-    opacity: 0, y: 22, scale: 0.94
-  }, '#form-ucapan', { start: 'top 80%', stagger: 0.09, duration: 0.55, ease: 'power2.out' });
-  animIn('#ucapan-list .ucapan-item', { opacity: 0, y: 30, scale: 0.93 }, '#ucapan-list', { start: 'top 86%', stagger: 0.1, duration: 0.65, ease: 'back.out(1.25)' });
+  animIn('.sec-ucapan .ucapan-hiasan', { opacity: 0, x: -42 }, '.sec-ucapan', { start: 'top 86%', duration: 0.7, ease: 'power3.out' });
+  animIn('#form-ucapan', { opacity: 0, y: 36, scale: 0.95 }, '#form-ucapan', { start: 'top 86%', duration: 0.68, ease: 'power3.out' });
+  animIn('#ucapan-list .ucapan-item', { opacity: 0, y: 20 }, '#ucapan-list', { start: 'top 88%', stagger: 0.07, duration: 0.5, ease: 'power2.out' });
 
-  animIn('.penutup-bingkai', { opacity: 0, y: 60, scale: 0.8 }, '.penutup-bingkai', {
-    start: 'top 82%', duration: 0.95, ease: 'back.out(1.45)'
+  animIn('.penutup-bingkai', { opacity: 0, y: 36, scale: 0.92 }, '.penutup-bingkai', {
+    start: 'top 86%', duration: 0.75, ease: 'power3.out'
   });
-  animIn('#doa', { opacity: 0, y: 58, scale: 0.88 }, '#doa', { start: 'top 84%', duration: 0.85, ease: 'back.out(1.35)' });
-  gsap.utils.toArray('#doa p').forEach(p => {
-    animIn(splitWords(p), { opacity: 0, y: 20, scale: 0.88 }, p, {
-      start: 'top 86%', stagger: 0.035, duration: 0.55, ease: 'back.out(1.4)'
-    });
+  animIn('#doa', { opacity: 0, y: 32, scale: 0.95 }, '#doa', { start: 'top 86%', duration: 0.68, ease: 'power3.out' });
+  animIn('#doa p', { opacity: 0, y: 14 }, '#doa', {
+    start: 'top 84%', stagger: 0.08, duration: 0.5, ease: 'power2.out'
   });
   const tutupEl = document.getElementById('tutup');
   if (tutupEl) {
-    animIn(splitWords(tutupEl), { opacity: 0, y: 20, scale: 0.88 }, tutupEl, {
-      start: 'top 88%', stagger: 0.04, duration: 0.55, ease: 'back.out(1.4)'
+    animIn(tutupEl, { opacity: 0, y: 16 }, tutupEl, {
+      start: 'top 90%', duration: 0.55, ease: 'power2.out'
     });
   }
-  animIn('.penutup .nama', { opacity: 0, y: 20, scale: 0.9 }, '.penutup .nama', {
-    start: 'top 99%', duration: 0.8, ease: 'power3.out'
+  animIn('.penutup .nama', { opacity: 0, y: 18, scale: 0.94 }, '.penutup .nama', {
+    start: 'top 96%', duration: 0.65, ease: 'power3.out'
   });
 
   requestAnimationFrame(() => ScrollTrigger.refresh());
 
-  let lazyRefreshTimer = null;
-  document.querySelectorAll('#konten img[loading="lazy"]').forEach(img => {
-    if (!img.complete) {
-      img.addEventListener('load', () => {
-        clearTimeout(lazyRefreshTimer);
-        lazyRefreshTimer = setTimeout(() => ScrollTrigger.refresh(), 120);
-      }, { once: true });
-    }
-  });
-
   gsap.utils.toArray('.hitung-hiasan, .ucapan-hiasan, #acara .acara-asset').forEach(el => {
-    const tw = gsap.fromTo(el, { y: -26 }, {
-      y: 28, ease: 'none',
-      scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: 0.7 }
+    const tw = gsap.fromTo(el, { y: -18 }, {
+      y: 18, ease: 'none',
+      scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: 0.4 }
     });
     kontenTweens.push(tw);
   });
@@ -1239,11 +1307,11 @@ function updateScrollHintLabel() {
   scrollHintEl.dataset.dir = isTouchDevice ? 'up' : 'down';
   scrollHintArrowEl.textContent = isTouchDevice ? '↑' : '↓';
   if (p < 0.25) {
-    scrollHintTextEl.textContent = isTouchDevice ? 'Usap ke atas untuk masuk' : 'Scroll ke bawah untuk masuk';
+    scrollHintTextEl.textContent = isTouchDevice ? 'Klik untuk masuk' : 'klik bawah untuk masuk';
   } else if (p < 0.56) {
-    scrollHintTextEl.textContent = isTouchDevice ? 'Usap ke atas untuk buka pintu' : 'Scroll ke bawah untuk buka pintu';
+    scrollHintTextEl.textContent = isTouchDevice ? 'Klik untuk buka pintu' : 'klik untuk buka pintu';
   } else {
-    scrollHintTextEl.textContent = isTouchDevice ? 'Terus usap ke atas' : 'Terus scroll ke bawah';
+    scrollHintTextEl.textContent = isTouchDevice ? 'Klik tombol ini' : 'klik button ini';
   }
 }
 
@@ -1267,10 +1335,15 @@ function scheduleScrollHintIdle() {
     hideScrollHint();
     return;
   }
-  scrollHintTimer = setTimeout(showScrollHintIfNeeded, 1500);
+  scrollHintTimer = setTimeout(showScrollHintIfNeeded, 600);
 }
 
 const onScrollHintActivity = () => {
+  if (isEnteringHero) {
+    if (getHeroProgress() >= 0.42) showScrollHintIfNeeded();
+    else hideScrollHint();
+    return;
+  }
   hideScrollHint();
   scheduleScrollHintIdle();
 };
@@ -1279,16 +1352,22 @@ addEventListener('scroll', onScrollHintActivity, { passive: true });
 scrollHintEl?.addEventListener('click', () => {
   const hero = document.getElementById('hero');
   if (!hero) return;
-  if (getHeroProgress() < 0.45) {
-    scrollToWeddingOf({ duration: 1.1 });
-    return;
+  clearTimeout(enterHeroTimer);
+  isEnteringHero = false;
+  hideScrollHint();
+  const maxScroll = Math.max(0, hero.offsetHeight - window.innerHeight);
+  const target = hero.offsetTop + maxScroll;
+  const remaining = Math.max(0, 1 - getHeroProgress());
+  const dur = reduce ? 0 : Math.max(1.0, Math.min(2.2, remaining * 3.4));
+  if (lenis) {
+    lenis.scrollTo(target, {
+      duration: dur,
+      easing: t => 1 - Math.pow(1 - t, 3),
+      force: true
+    });
+  } else {
+    window.scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
   }
-  const target = Math.min(
-    window.scrollY + Math.round(window.innerHeight * 0.9),
-    hero.offsetTop + hero.offsetHeight - window.innerHeight + 40
-  );
-  if (lenis) lenis.scrollTo(target, { duration: 1.1 });
-  else window.scrollTo({ top: target, behavior: 'smooth' });
 });
 
 let postHeroInitialized = false;
