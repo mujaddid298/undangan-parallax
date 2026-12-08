@@ -427,35 +427,41 @@ const enterFullscreen = () => {
 };
 
 let isEnteringHero = false;
-let isSnappingToWeddingOf = false;
-let lastHeroScrollY = 0;
-let snapResetTimer = null;
+let enterHeroTimer = null;
 
-function snapToWeddingOf() {
+function getWeddingOfY() {
   const hero = document.getElementById('hero');
-  if (!hero || reduce || isSnappingToWeddingOf || document.getElementById('dev-panel')) return;
+  if (!hero) return 0;
   const maxScroll = hero.offsetHeight - window.innerHeight;
-  if (maxScroll <= 20) return;
-  const targetY = hero.offsetTop + Math.round(maxScroll * 0.50);
-  isSnappingToWeddingOf = true;
-  clearTimeout(snapResetTimer);
-  const finishSnap = () => {
-    clearTimeout(snapResetTimer);
-    isSnappingToWeddingOf = false;
-    lastHeroScrollY = window.scrollY;
+  if (reduce || maxScroll <= 20) return hero.offsetTop;
+  return hero.offsetTop + Math.round(maxScroll * 0.50);
+}
+
+function scrollToWeddingOf({ duration = 1.1, lock = false, force = false } = {}) {
+  const hero = document.getElementById('hero');
+  if (!hero || document.getElementById('dev-panel')) return;
+  const targetY = getWeddingOfY();
+  clearTimeout(enterHeroTimer);
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(enterHeroTimer);
+    isEnteringHero = false;
     showScrollHintIfNeeded();
   };
-  snapResetTimer = setTimeout(finishSnap, 1200);
+  enterHeroTimer = setTimeout(finish, Math.round(duration * 1000) + 250);
   if (lenis) {
     lenis.scrollTo(targetY, {
-      duration: 0.95,
+      duration: reduce ? 0 : duration,
       easing: t => 1 - Math.pow(1 - t, 3),
-      lock: true,
-      onComplete: finishSnap
+      lock,
+      force,
+      onComplete: finish
     });
   } else {
-    window.scrollTo({ top: targetY, behavior: 'smooth' });
-    setTimeout(finishSnap, 800);
+    window.scrollTo({ top: targetY, behavior: reduce ? 'auto' : 'smooth' });
+    setTimeout(finish, reduce ? 50 : Math.min(1200, Math.round(duration * 1000)));
   }
 }
 
@@ -463,19 +469,8 @@ $('#btn-buka').onclick = () => {
   ensurePostHeroInit();
   document.body.classList.remove('terkunci');
   isEnteringHero = true;
-  const finishEnter = () => {
-    isEnteringHero = false;
-    lastHeroScrollY = window.scrollY;
-    showScrollHintIfNeeded();
-  };
-  setTimeout(() => { isEnteringHero = false; }, 1400);
-  if (lenis) {
-    lenis.start();
-    lenis.scrollTo('#hero', { duration: 1.2, onComplete: finishEnter });
-  } else {
-    document.getElementById('hero')?.scrollIntoView({ behavior: 'smooth' });
-    setTimeout(finishEnter, 900);
-  }
+  if (lenis) lenis.start();
+  scrollToWeddingOf({ duration: 2.0, lock: true, force: true });
   scheduleScrollHintIdle();
   playMusik();
   enterFullscreen();
@@ -901,6 +896,7 @@ let fsRaf = 0;
     fsRaf = requestAnimationFrame(() => {
       lastStageH = 0;
       syncStageMetrics();
+      if (isEnteringHero) scrollToWeddingOf({ duration: 1.8, lock: true, force: true });
     });
   });
 });
@@ -1047,7 +1043,7 @@ const preloadKupu = () => {
   });
 };
 setInterval(() => {
-  if (document.hidden || document.body.classList.contains('terkunci') || isSnappingToWeddingOf || window.__DEV?.paused) return;
+  if (document.hidden || document.body.classList.contains('terkunci') || window.__DEV?.paused) return;
   preloadKupu();
   f++;
   if (heroInView) {
@@ -1277,25 +1273,6 @@ function scheduleScrollHintIdle() {
 const onScrollHintActivity = () => {
   hideScrollHint();
   scheduleScrollHintIdle();
-  const y = window.scrollY;
-  const dy = y - lastHeroScrollY;
-  lastHeroScrollY = y;
-  if (
-    dy > 2 &&
-    !isEnteringHero &&
-    !isSnappingToWeddingOf &&
-    !document.body.classList.contains('terkunci') &&
-    !document.getElementById('dev-panel')
-  ) {
-    const hero = document.getElementById('hero');
-    if (hero) {
-      const maxScroll = hero.offsetHeight - window.innerHeight;
-      if (maxScroll > 20 && y >= hero.offsetTop + 2) {
-        const progress = (y - hero.offsetTop) / maxScroll;
-        if (progress < 0.45) snapToWeddingOf();
-      }
-    }
-  }
 };
 if (lenis) lenis.on('scroll', onScrollHintActivity);
 addEventListener('scroll', onScrollHintActivity, { passive: true });
@@ -1303,7 +1280,7 @@ scrollHintEl?.addEventListener('click', () => {
   const hero = document.getElementById('hero');
   if (!hero) return;
   if (getHeroProgress() < 0.45) {
-    snapToWeddingOf();
+    scrollToWeddingOf({ duration: 1.1 });
     return;
   }
   const target = Math.min(
