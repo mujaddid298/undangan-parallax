@@ -67,12 +67,14 @@ body.terkunci {
     place-items: center;
     font-family: 'Pinyon Script', cursive;
     font-size: 48px;
-    transition: opacity .6s
+    transition: opacity .35s ease, visibility 0s linear 0s
 }
 
 #loading.selesai {
     opacity: 0;
-    pointer-events: none
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .35s ease, visibility 0s linear .35s
 }
 
 #cover {
@@ -176,12 +178,22 @@ textarea:focus-visible {
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
+    contain: layout style paint;
     background: var(--krem)
 }
 
 .layer {
     position: absolute;
-    pointer-events: none
+    pointer-events: none;
+    backface-visibility: hidden
+}
+
+.istana,
+.rumput,
+.bg,
+.judul,
+.ayat-hero {
+    will-change: transform, opacity
 }
 
 /* DEV:STYLES:START */
@@ -493,7 +505,8 @@ textarea:focus-visible {
     width: 50.5%;
     height: 100%;
     object-fit: fill;
-    will-change: transform, filter
+    backface-visibility: hidden;
+    will-change: transform
 }
 
 .pintu-kiri {
@@ -549,7 +562,6 @@ textarea:focus-visible {
     z-index: 50;
     pointer-events: none;
     opacity: 0;
-    filter: drop-shadow(0 6px 12px rgba(74, 11, 17, .28));
     will-change: transform, opacity
 }
 
@@ -602,9 +614,7 @@ textarea:focus-visible {
     gap: 8px;
     padding: 8px 16px;
     border-radius: 999px;
-    background: rgba(38, 7, 11, .78);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+    background: rgba(38, 7, 11, .90);
     border: 1px solid rgba(201, 162, 75, .64);
     box-shadow: 0 8px 22px rgba(24, 4, 7, .38), inset 0 1px 0 rgba(227, 193, 110, .18);
     font-family: 'Lora', Georgia, serif;

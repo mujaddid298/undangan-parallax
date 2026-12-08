@@ -325,26 +325,51 @@ $('#form-ucapan')?.addEventListener('submit', e => {
 $('#f-wa')?.addEventListener('click', () => submitUcapan({ viaWa: true }));
 
 /* ====== Loading ====== */
-const heroImgs = [...document.querySelectorAll('#hero .stage img')].filter(i => i.loading !== 'lazy');
+const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const hasGsap = typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined';
+const heroPriorityImgs = [...document.querySelectorAll('#hero .stage img[fetchpriority="high"]')];
 let n = 0;
 let loadDone = false;
+const predecodeHeroImgs = () => {
+  const imgs = [...document.querySelectorAll('#hero .stage img')];
+  let idx = 0;
+  const next = () => {
+    while (idx < imgs.length && imgs[idx].fetchPriority === 'high') idx++;
+    if (idx >= imgs.length) return;
+    const img = imgs[idx++];
+    const run = () => {
+      if (typeof img.decode === 'function') img.decode().catch(() => {}).finally(next);
+      else next();
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 600 });
+    else setTimeout(run, 16);
+  };
+  next();
+};
 const finishLoad = () => {
   if (loadDone) return;
   loadDone = true;
   $('#loading')?.classList.add('selesai');
-  if (!reduce && typeof gsap !== 'undefined' && !document.getElementById('dev-panel')) {
-    gsap.from('#cover > *', { opacity: 0, y: 34, scale: 0.9, filter: 'blur(8px)', duration: 0.95, stagger: 0.14, ease: 'power3.out', clearProps: 'opacity,transform,filter' });
-    gsap.from('#cover #tamu', { scale: 0.82, duration: 1.0, delay: 0.14, ease: 'back.out(1.6)', clearProps: 'transform' });
+  if (!reduce && hasGsap && !document.getElementById('dev-panel')) {
+    gsap.from('#cover > *', { opacity: 0, y: 24, scale: 0.94, duration: 0.75, stagger: 0.08, ease: 'power3.out', clearProps: 'opacity,transform' });
+    gsap.from('#cover #tamu', { scale: 0.88, duration: 0.8, delay: 0.08, ease: 'back.out(1.5)', clearProps: 'transform' });
   }
+  predecodeHeroImgs();
 };
 const done = () => {
   const el = $('#persen');
-  if (el) el.textContent = Math.round(++n / Math.max(1, heroImgs.length) * 100) + '%';
-  if (n >= heroImgs.length) finishLoad();
+  if (el) el.textContent = Math.round(++n / Math.max(1, heroPriorityImgs.length) * 100) + '%';
+  if (n >= heroPriorityImgs.length) finishLoad();
 };
-if (!heroImgs.length) finishLoad();
-else heroImgs.forEach(i => i.complete ? done() : (i.onload = i.onerror = done));
-setTimeout(finishLoad, 2500);
+if (!heroPriorityImgs.length) finishLoad();
+else heroPriorityImgs.forEach(i => {
+  if (i.complete) done();
+  else {
+    i.addEventListener('load', done, { once: true });
+    i.addEventListener('error', done, { once: true });
+  }
+});
+setTimeout(finishLoad, 900);
 
 /* ====== Musik ====== */
 const bgm = $('#bgm');
@@ -379,12 +404,16 @@ if (bgm) {
 }
 
 /* ====== Animasi ====== */
-gsap.registerPlugin(ScrollTrigger);
-const lenis = new Lenis({ lerp: 0.08 });
-lenis.on('scroll', ScrollTrigger.update);
-gsap.ticker.add(t => lenis.raf(t * 1000));
-gsap.ticker.lagSmoothing(0);
-lenis.stop();
+if (hasGsap) gsap.registerPlugin(ScrollTrigger);
+const lenis = typeof Lenis !== 'undefined' ? new Lenis({ lerp: 0.08 }) : null;
+if (lenis) {
+  if (hasGsap) {
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(t => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+  lenis.stop();
+}
 const enterFullscreen = () => {
   if (document.getElementById('dev-panel')) return;
   if (document.fullscreenElement || document.webkitFullscreenElement) return;
@@ -397,26 +426,64 @@ const enterFullscreen = () => {
   } catch {}
 };
 
-// Coba fullscreen langsung saat masuk link (bekerja pada WebView/browser yang mengizinkan),
-// lalu otomatis masuk fullscreen pada sentuhan/klik pertama di browser standar (syarat keamanan browser).
-enterFullscreen();
-['pointerdown', 'click'].forEach(ev => {
-  addEventListener(ev, () => enterFullscreen(), { once: true, passive: true });
-});
+let isEnteringHero = false;
+let isSnappingToWeddingOf = false;
+let lastHeroScrollY = 0;
+let snapResetTimer = null;
+
+function snapToWeddingOf() {
+  const hero = document.getElementById('hero');
+  if (!hero || reduce || isSnappingToWeddingOf || document.getElementById('dev-panel')) return;
+  const maxScroll = hero.offsetHeight - window.innerHeight;
+  if (maxScroll <= 20) return;
+  const targetY = hero.offsetTop + Math.round(maxScroll * 0.50);
+  isSnappingToWeddingOf = true;
+  clearTimeout(snapResetTimer);
+  const finishSnap = () => {
+    clearTimeout(snapResetTimer);
+    isSnappingToWeddingOf = false;
+    lastHeroScrollY = window.scrollY;
+    showScrollHintIfNeeded();
+  };
+  snapResetTimer = setTimeout(finishSnap, 1200);
+  if (lenis) {
+    lenis.scrollTo(targetY, {
+      duration: 0.95,
+      easing: t => 1 - Math.pow(1 - t, 3),
+      lock: true,
+      onComplete: finishSnap
+    });
+  } else {
+    window.scrollTo({ top: targetY, behavior: 'smooth' });
+    setTimeout(finishSnap, 800);
+  }
+}
 
 $('#btn-buka').onclick = () => {
-  enterFullscreen();
-  document.body.classList.remove('terkunci'); lenis.start();
-  lenis.scrollTo('#hero', { duration: 1.2, onComplete: () => showScrollHintIfNeeded() });
+  ensurePostHeroInit();
+  document.body.classList.remove('terkunci');
+  isEnteringHero = true;
+  const finishEnter = () => {
+    isEnteringHero = false;
+    lastHeroScrollY = window.scrollY;
+    showScrollHintIfNeeded();
+  };
+  setTimeout(() => { isEnteringHero = false; }, 1400);
+  if (lenis) {
+    lenis.start();
+    lenis.scrollTo('#hero', { duration: 1.2, onComplete: finishEnter });
+  } else {
+    document.getElementById('hero')?.scrollIntoView({ behavior: 'smooth' });
+    setTimeout(finishEnter, 900);
+  }
   scheduleScrollHintIdle();
   playMusik();
+  enterFullscreen();
 };
-
-const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* DEV:ANIM:START */
 const ANIM_CONFIG = {
-  "scrub": 0.9,
+  "scrub": 0.3,
   "idleSpeed": 1,
   "layers": {
     "j-kiri": {
@@ -669,7 +736,7 @@ const INTRO_PRESETS = {
   pop: { opacity: 0, scale: 0.3 },
   fade: { opacity: 0 },
   jauh: { opacity: 0, y: 24 },
-  judul: { opacity: 0, y: 28, scale: 0.94, filter: 'blur(14px)' }
+  judul: { opacity: 0, y: 20, scale: 0.94 }
 };
 
 let tl = null;
@@ -689,7 +756,7 @@ function getDoorMetrics() {
   const doorY = top + h * 0.701;
   const doorW = w * 0.131;
   const doorH = h * 0.160;
-  const hd = 12;
+  const hd = 5;
   const bottomPct = stage.clientHeight ? ((stage.clientHeight - (top + h)) / stage.clientHeight) * 100 : 5;
   const doorBottomPx = h * (1 - 0.701) - (doorH * hd) / 2;
   const dx = stage.clientWidth / 2 - doorX;
@@ -702,6 +769,7 @@ function getDoorMetrics() {
 }
 
 function buildTimeline({ lockScroll = false, progress = null } = {}) {
+  if (!hasGsap) return;
   const prevP = progress !== null ? progress : (tl ? tl.progress() : 0);
   if (tl) {
     tl.scrollTrigger?.kill();
@@ -730,7 +798,7 @@ function buildTimeline({ lockScroll = false, progress = null } = {}) {
   });
 
   tl = gsap.timeline({
-    defaults: { ease: 'none' },
+    defaults: { ease: 'none', force3D: true },
     scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom bottom', scrub: reduce ? false : ANIM_CONFIG.scrub }
   });
 
@@ -754,17 +822,17 @@ function buildTimeline({ lockScroll = false, progress = null } = {}) {
     tl.from(sel, { ...preset, duration: c.dur ?? 0.18, ease: c.ease || 'none' }, c.at ?? 0.22);
   }
 
-  // Animasi teks dramatis pada judul Hero (selesai sebelum 50%)
+  // Animasi teks judul Hero langsung muncul utuh (tanpa efek mengetik/stagger)
   if (document.querySelector('#hero .stage .judul')) {
-    tl.from('#hero .stage .judul', { opacity: 0, duration: 0.08, ease: 'power1.out' }, 0.26)
-      .from('#hero .stage .judul .kecil', { opacity: 0, y: -24, letterSpacing: '0.55em', filter: 'blur(6px)', duration: 0.11, ease: 'power3.out' }, 0.29)
-      .from('#hero .stage .judul h1:first-of-type', { opacity: 0, x: -75, y: 28, scale: 0.68, rotation: -8, filter: 'blur(10px)', duration: 0.13, ease: 'back.out(1.6)' }, 0.31)
-      .from('#hero .stage .judul .dan', { opacity: 0, scale: 0.1, rotation: -90, duration: 0.11, ease: 'back.out(2.2)' }, 0.34)
-      .from('#hero .stage .judul h1:last-of-type', { opacity: 0, x: 75, y: 28, scale: 0.68, rotation: 8, filter: 'blur(10px)', duration: 0.13, ease: 'back.out(1.6)' }, 0.35);
+    tl.fromTo('#hero .stage .judul',
+      { opacity: 0, y: 20, scale: 0.94 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.14, ease: 'power2.out' },
+      0.28
+    );
   }
 
   // Act 3: Scroll lagi -> elemen pinggir menyingkir, zoom ke pintu, pintu terbuka ke dalam -> masuk ke gunung
-  tl.to('.judul', { opacity: 0, y: -24, filter: 'blur(8px)', duration: 0.12, ease: 'power2.in', immediateRender: false }, 0.52)
+  tl.to('.judul', { opacity: 0, y: -20, duration: 0.12, ease: 'power2.in', immediateRender: false }, 0.52)
     .to('.k-kiri', { xPercent: -120, opacity: 0, duration: 0.14, ease: 'power2.in', immediateRender: false }, 0.52)
     .to('.k-kanan', { xPercent: 120, opacity: 0, duration: 0.14, ease: 'power2.in', immediateRender: false }, 0.52)
     .to('.bawah', { yPercent: 110, opacity: 0, duration: 0.14, ease: 'power2.in', immediateRender: false }, 0.52)
@@ -777,14 +845,14 @@ function buildTimeline({ lockScroll = false, progress = null } = {}) {
     .to('.rumput', { opacity: 0, duration: 0.08, ease: 'power1.out', immediateRender: false }, 0.56)
     .to('.istana', { scale: doorScale * 1.05, x: dx, y: dy, duration: 0.18, ease: 'power2.inOut', immediateRender: false }, 0.54)
     .to('.pintu-stage', { scale: (doorScale * 1.05) / hd, x: dx, y: dy, duration: 0.18, ease: 'power2.inOut', immediateRender: false }, 0.54)
-    .fromTo('.pintu-kiri', { rotationY: 0, filter: 'brightness(1)' }, { rotationY: 85, filter: 'brightness(0.6)', duration: 0.14, ease: 'power2.inOut', immediateRender: false }, 0.58)
-    .fromTo('.pintu-kanan', { rotationY: 0, filter: 'brightness(1)' }, { rotationY: -85, filter: 'brightness(0.6)', duration: 0.14, ease: 'power2.inOut', immediateRender: false }, 0.58)
+    .fromTo('.pintu-kiri', { rotationY: 0 }, { rotationY: 85, duration: 0.14, ease: 'power2.inOut', immediateRender: false }, 0.58)
+    .fromTo('.pintu-kanan', { rotationY: 0 }, { rotationY: -85, duration: 0.14, ease: 'power2.inOut', immediateRender: false }, 0.58)
     .to('.rumput', { scale: doorScale * 2.2, duration: 0.11, ease: 'power2.in', immediateRender: false }, 0.68)
     .to('.istana', { scale: doorScale * 2.2, opacity: 0, duration: 0.11, ease: 'power2.in', immediateRender: false }, 0.68)
     .to('.pintu-stage', { scale: (doorScale * 2.2) / hd, opacity: 0, duration: 0.11, ease: 'power2.in', immediateRender: false }, 0.68)
     .to('.kabut', { opacity: 0.60, duration: 0.10, ease: 'power1.out', immediateRender: false }, 0.68)
-    .fromTo('.ayat-hero', { opacity: 0, y: 60, scale: 0.82, filter: 'blur(12px)' }, { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.08, ease: 'back.out(1.35)' }, 0.68)
-    .from('.ayat-kartu > *', { opacity: 0, y: 36, scale: 0.88, filter: 'blur(8px)', duration: 0.07, stagger: 0.032, ease: 'back.out(1.3)' }, 0.70);
+    .fromTo('.ayat-hero', { opacity: 0, y: 48, scale: 0.88 }, { opacity: 1, y: 0, scale: 1, duration: 0.09, ease: 'power2.out' }, 0.68)
+    .from('.ayat-kartu > *', { opacity: 0, y: 20, duration: 0.07, stagger: 0.025, ease: 'power2.out' }, 0.70);
 
   for (const [id, c] of Object.entries(ANIM_CONFIG.layers)) {
     const el = document.querySelector(`#hero .stage .${id}`);
@@ -808,34 +876,42 @@ function buildTimeline({ lockScroll = false, progress = null } = {}) {
 
 let lastStageW = 0;
 let lastStageH = 0;
+let lastIstanaW = 0;
 const syncStageMetrics = () => {
+  if (!hasGsap) return;
   const st = document.querySelector('#hero .stage');
+  const ist = document.querySelector('#hero .stage .istana');
   if (!st || document.getElementById('dev-panel')) return;
-  if (!lastStageW) { lastStageW = st.clientWidth; lastStageH = st.clientHeight; return; }
-  if (st.clientWidth !== lastStageW || Math.abs(st.clientHeight - lastStageH) > 8) {
+  const istW = ist?.offsetWidth || 0;
+  if (!lastStageW) { lastStageW = st.clientWidth; lastStageH = st.clientHeight; lastIstanaW = istW; return; }
+  if (st.clientWidth !== lastStageW || Math.abs(st.clientHeight - lastStageH) > 8 || istW !== lastIstanaW) {
     lastStageW = st.clientWidth;
     lastStageH = st.clientHeight;
+    lastIstanaW = istW;
     buildTimeline({ progress: tl ? tl.progress() : 0 });
     ScrollTrigger.refresh();
   }
 };
 addEventListener('resize', syncStageMetrics, { passive: true });
 window.visualViewport?.addEventListener('resize', syncStageMetrics, { passive: true });
+let fsRaf = 0;
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => {
   document.addEventListener(ev, () => {
-    lastStageH = 0;
-    syncStageMetrics();
-    buildTimeline({ progress: tl ? tl.progress() : 0 });
-    ScrollTrigger.refresh();
+    cancelAnimationFrame(fsRaf);
+    fsRaf = requestAnimationFrame(() => {
+      lastStageH = 0;
+      syncStageMetrics();
+    });
   });
 });
 addEventListener('load', () => {
-  if (document.getElementById('dev-panel')) return;
-  buildTimeline({ progress: tl ? tl.progress() : 0 });
+  if (!hasGsap || document.getElementById('dev-panel')) return;
+  syncStageMetrics();
   ScrollTrigger.refresh();
 }, { once: true });
 
 function buildPemandu() {
+  if (!hasGsap) return;
   if (pemanduTl) {
     pemanduTl.scrollTrigger?.kill();
     pemanduTl.kill();
@@ -870,6 +946,7 @@ function buildPemandu() {
 }
 
 function buildIdle() {
+  if (!hasGsap) return;
   idleTweens.forEach(t => t.kill());
   idleTweens.length = 0;
   document.querySelectorAll('#hero .stage .layer, #hero .stage .judul, .penutup-bunga, .mp-bunga, .acara-asset, .hitung-hiasan, .ucapan-hiasan').forEach(el => {
@@ -949,8 +1026,7 @@ function buildIdle() {
 }
 
 buildTimeline();
-buildPemandu();
-buildIdle();
+requestAnimationFrame(() => buildIdle());
 
 let f = 0;
 let heroInView = true;
@@ -960,16 +1036,27 @@ if (heroEl && 'IntersectionObserver' in window) {
 }
 const kupuImgs = [...document.querySelectorAll('.kupu')];
 const pemEl = document.getElementById('pemandu');
+let kupuPreloaded = false;
+const preloadKupu = () => {
+  if (kupuPreloaded) return;
+  kupuPreloaded = true;
+  [1, 2, 3].forEach(n => {
+    const img = new Image();
+    img.src = `assets/kupu-${n}.webp`;
+    img.decode?.().catch(() => {});
+  });
+};
 setInterval(() => {
-  if (document.hidden || window.__DEV?.paused) return;
+  if (document.hidden || document.body.classList.contains('terkunci') || isSnappingToWeddingOf || window.__DEV?.paused) return;
+  preloadKupu();
   f++;
   if (heroInView) {
     for (let i = 0; i < kupuImgs.length; i++) {
       if (!kupuImgs[i].dataset.devAsset) kupuImgs[i].src = `assets/kupu-${(f + i) % 3 + 1}.webp`;
     }
   }
-  if (pemEl && pemEl.style.opacity !== '0') pemEl.src = `assets/kupu-${f % 3 + 1}.webp`;
-}, 200);
+  if (pemEl && parseFloat(getComputedStyle(pemEl).opacity) > 0) pemEl.src = `assets/kupu-${f % 3 + 1}.webp`;
+}, 260);
 
 document.addEventListener('visibilitychange', () => {
   if (window.__DEV?.paused) return;
@@ -977,7 +1064,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* parallax pointer (khusus mouse/trackpad, hemat baterai di HP) */
-if (matchMedia('(pointer: fine)').matches) {
+if (hasGsap && matchMedia('(pointer: fine)').matches) {
   addEventListener('pointermove', e => {
     if (document.hidden || !heroInView || window.__DEV?.paused) return;
     const nx = e.clientX / innerWidth - 0.5, ny = e.clientY / innerHeight - 0.5;
@@ -997,6 +1084,7 @@ function splitWords(el) {
 }
 
 function clearKontenScroll() {
+  if (!hasGsap) return;
   while (kontenTweens.length) {
     const t = kontenTweens.pop();
     t.scrollTrigger?.kill();
@@ -1009,7 +1097,7 @@ function clearKontenScroll() {
 
 function buildKontenScroll() {
   clearKontenScroll();
-  if (reduce || document.getElementById('dev-panel')) return;
+  if (!hasGsap || reduce || document.getElementById('dev-panel')) return;
   const animIn = (targets, fromVars, trigger, { start = 'top 88%', stagger = 0, duration = 0.75, ease = 'power2.out' } = {}) => {
     const els = gsap.utils.toArray(targets);
     if (!els.length) return;
@@ -1029,77 +1117,83 @@ function buildKontenScroll() {
     animIn(el, { opacity: 0, scaleX: 0.2 }, el, { start: 'top 86%', duration: 0.9, ease: 'power3.out' }));
 
   gsap.utils.toArray('#konten .sec > h2:not(.nama)').forEach(el =>
-    animIn(el, { opacity: 0, y: 52, scale: 0.72, rotation: -3, letterSpacing: '0.18em', filter: 'blur(10px)' }, el, {
-      start: 'top 80%', duration: 1.0, ease: 'back.out(1.6)'
+    animIn(el, { opacity: 0, y: 36, scale: 0.9 }, el, {
+      start: 'top 82%', duration: 0.75, ease: 'power3.out'
     }));
 
-  animIn('#mempelai .mempelai-bingkai', { opacity: 0, y: 70, scale: 0.72, rotation: -6 }, '#mempelai .mempelai-bingkai', {
-    start: 'top 80%', duration: 1.1, ease: 'back.out(1.6)'
+  animIn('#mempelai .mempelai-bingkai', { opacity: 0, y: 50, scale: 0.82 }, '#mempelai .mempelai-bingkai', {
+    start: 'top 82%', duration: 0.9, ease: 'power3.out'
   });
   animIn('#mempelai .mempelai:first-of-type', {
-    opacity: 0, x: -70, scale: 0.85, filter: 'blur(8px)'
-  }, '#mempelai .mempelai-nama', { start: 'top 80%', duration: 0.9, ease: 'back.out(1.45)' });
+    opacity: 0, x: -48, scale: 0.92
+  }, '#mempelai .mempelai-nama', { start: 'top 82%', duration: 0.75, ease: 'power3.out' });
   animIn('#mempelai .mempelai-dan', {
-    opacity: 0, scale: 0.1, rotation: -45
-  }, '#mempelai .mempelai-nama', { start: 'top 80%', duration: 0.85, ease: 'back.out(2.1)' });
+    opacity: 0, scale: 0.5
+  }, '#mempelai .mempelai-nama', { start: 'top 82%', duration: 0.7, ease: 'back.out(1.7)' });
   animIn('#mempelai .mempelai:last-of-type', {
-    opacity: 0, x: 70, scale: 0.85, filter: 'blur(8px)'
-  }, '#mempelai .mempelai-nama', { start: 'top 80%', duration: 0.9, ease: 'back.out(1.45)' });
+    opacity: 0, x: 48, scale: 0.92
+  }, '#mempelai .mempelai-nama', { start: 'top 82%', duration: 0.75, ease: 'power3.out' });
   gsap.utils.toArray('#mempelai .mempelai p').forEach(p => {
-    animIn(splitWords(p), { opacity: 0, y: 28, scale: 0.75, rotation: 4, filter: 'blur(6px)' }, p, {
-      start: 'top 84%', stagger: 0.045, duration: 0.65, ease: 'back.out(1.5)'
+    animIn(splitWords(p), { opacity: 0, y: 20, scale: 0.88 }, p, {
+      start: 'top 85%', stagger: 0.04, duration: 0.55, ease: 'back.out(1.4)'
     });
   });
 
-  animIn('#acara .ac-merah-kiri, #acara .ac-bawah-kiri', { opacity: 0, x: -90, rotation: -12, scale: 0.75 }, '#acara', {
-    start: 'top 78%', stagger: 0.15, duration: 1.0, ease: 'back.out(1.5)'
+  animIn('#acara .ac-merah-kiri, #acara .ac-bawah-kiri', { opacity: 0, x: -75, rotation: -10, scale: 0.8 }, '#acara', {
+    start: 'top 80%', stagger: 0.12, duration: 0.85, ease: 'back.out(1.4)'
   });
-  animIn('#acara .ac-kanan-atas, #acara .ac-merah-kanan, #acara .ac-bawah-kanan', { opacity: 0, x: 90, rotation: 12, scale: 0.75 }, '#acara', {
-    start: 'top 78%', stagger: 0.15, duration: 1.0, ease: 'back.out(1.5)'
+  animIn('#acara .ac-kanan-atas, #acara .ac-merah-kanan, #acara .ac-bawah-kanan', { opacity: 0, x: 75, rotation: 10, scale: 0.8 }, '#acara', {
+    start: 'top 80%', stagger: 0.12, duration: 0.85, ease: 'back.out(1.4)'
   });
   gsap.utils.toArray('#acara .acara-kartu').forEach(card => {
-    animIn(card, { opacity: 0, y: 75, scale: 0.84, rotationX: 14, transformPerspective: 800 }, card, { start: 'top 82%', duration: 0.95, ease: 'back.out(1.45)' });
-    const inner = card.querySelectorAll('.acara-tag, h2, .acara-garis, .acara-row, .acara-btn');
-    animIn(inner, { opacity: 0, y: 26, scale: 0.88, filter: 'blur(6px)' }, card, { start: 'top 78%', stagger: 0.11, duration: 0.7, ease: 'back.out(1.3)' });
+    animIn(card, { opacity: 0, y: 72, scale: 0.85, rotationX: 14, transformPerspective: 800 }, card, { start: 'top 84%', duration: 0.9, ease: 'back.out(1.4)' });
+    const inner = card.querySelectorAll('.acara-tag, h2, .acara-garis, .acara-meta, .acara-row:not(.acara-lokasi), .acara-btn');
+    animIn(inner, { opacity: 0, y: 22, scale: 0.92 }, card, { start: 'top 80%', stagger: 0.08, duration: 0.6, ease: 'back.out(1.3)' });
+    const locSpan = card.querySelector('.acara-lokasi span');
+    if (locSpan) {
+      animIn(splitWords(locSpan), { opacity: 0, y: 14, scale: 0.9 }, card, { start: 'top 80%', stagger: 0.035, duration: 0.45, ease: 'power2.out' });
+    }
   });
 
-  animIn('.sec-hitung .hitung-hiasan', { opacity: 0, x: 75, rotation: 15, scale: 0.75 }, '.sec-hitung', { start: 'top 80%', duration: 0.95, ease: 'back.out(1.45)' });
-  animIn('#hitung > div', { opacity: 0, y: 65, scale: 0.45, rotation: -12 }, '#hitung', {
-    start: 'top 82%', stagger: 0.13, duration: 0.85, ease: 'back.out(2.0)'
+  animIn('.sec-hitung .hitung-hiasan', { opacity: 0, x: 65, rotation: 12, scale: 0.82 }, '.sec-hitung', { start: 'top 82%', duration: 0.85, ease: 'back.out(1.4)' });
+  animIn('#hitung > div', { opacity: 0, y: 50, scale: 0.55, rotation: -8 }, '#hitung', {
+    start: 'top 84%', stagger: 0.11, duration: 0.8, ease: 'back.out(1.8)'
   });
 
   gsap.utils.toArray('#amplop .kartu').forEach(card => {
-    animIn(card, { opacity: 0, y: 70, scale: 0.84, rotation: 2 }, card, { start: 'top 82%', duration: 0.9, ease: 'back.out(1.45)' });
-    animIn(card.querySelectorAll('b, p, button'), { opacity: 0, y: 24, scale: 0.88, filter: 'blur(5px)' }, card, {
-      start: 'top 78%', stagger: 0.12, duration: 0.65, ease: 'back.out(1.3)'
+    animIn(card, { opacity: 0, y: 65, scale: 0.86, rotation: 1.5 }, card, { start: 'top 84%', duration: 0.85, ease: 'back.out(1.4)' });
+    animIn(card.querySelectorAll('b, p, button'), { opacity: 0, y: 20, scale: 0.92 }, card, {
+      start: 'top 80%', stagger: 0.09, duration: 0.55, ease: 'back.out(1.3)'
     });
   });
 
-  animIn('.sec-ucapan .ucapan-hiasan', { opacity: 0, x: -80, rotation: -15, scale: 0.75 }, '.sec-ucapan', { start: 'top 80%', duration: 0.95, ease: 'back.out(1.45)' });
-  animIn('#form-ucapan', { opacity: 0, y: 70, scale: 0.86 }, '#form-ucapan', { start: 'top 82%', duration: 0.9, ease: 'back.out(1.4)' });
+  animIn('.sec-ucapan .ucapan-hiasan', { opacity: 0, x: -65, rotation: -12, scale: 0.82 }, '.sec-ucapan', { start: 'top 82%', duration: 0.85, ease: 'back.out(1.4)' });
+  animIn('#form-ucapan', { opacity: 0, y: 60, scale: 0.88 }, '#form-ucapan', { start: 'top 84%', duration: 0.85, ease: 'back.out(1.35)' });
   animIn('#form-ucapan .form-row, #form-ucapan textarea, #form-ucapan .form-aksi', {
-    opacity: 0, y: 28, scale: 0.92, filter: 'blur(4px)'
-  }, '#form-ucapan', { start: 'top 78%', stagger: 0.12, duration: 0.65, ease: 'back.out(1.3)' });
-  animIn('#ucapan-list .ucapan-item', { opacity: 0, y: 36, scale: 0.92 }, '#ucapan-list', { start: 'top 86%', stagger: 0.12, duration: 0.7, ease: 'back.out(1.3)' });
+    opacity: 0, y: 22, scale: 0.94
+  }, '#form-ucapan', { start: 'top 80%', stagger: 0.09, duration: 0.55, ease: 'power2.out' });
+  animIn('#ucapan-list .ucapan-item', { opacity: 0, y: 30, scale: 0.93 }, '#ucapan-list', { start: 'top 86%', stagger: 0.1, duration: 0.65, ease: 'back.out(1.25)' });
 
-  animIn('.penutup-bingkai', { opacity: 0, y: 70, scale: 0.72, rotation: 4 }, '.penutup-bingkai', {
-    start: 'top 80%', duration: 1.05, ease: 'back.out(1.55)'
+  animIn('.penutup-bingkai', { opacity: 0, y: 60, scale: 0.8 }, '.penutup-bingkai', {
+    start: 'top 82%', duration: 0.95, ease: 'back.out(1.45)'
   });
-  animIn('#doa', { opacity: 0, y: 65, scale: 0.86 }, '#doa', { start: 'top 82%', duration: 0.9, ease: 'back.out(1.35)' });
+  animIn('#doa', { opacity: 0, y: 58, scale: 0.88 }, '#doa', { start: 'top 84%', duration: 0.85, ease: 'back.out(1.35)' });
   gsap.utils.toArray('#doa p').forEach(p => {
-    animIn(splitWords(p), { opacity: 0, y: 30, scale: 0.72, filter: 'blur(7px)' }, p, {
-      start: 'top 84%', stagger: 0.04, duration: 0.65, ease: 'back.out(1.5)'
+    animIn(splitWords(p), { opacity: 0, y: 20, scale: 0.88 }, p, {
+      start: 'top 86%', stagger: 0.035, duration: 0.55, ease: 'back.out(1.4)'
     });
   });
   const tutupEl = document.getElementById('tutup');
   if (tutupEl) {
-    animIn(splitWords(tutupEl), { opacity: 0, y: 30, scale: 0.72, filter: 'blur(7px)' }, tutupEl, {
-      start: 'top 88%', stagger: 0.05, duration: 0.65, ease: 'back.out(1.5)'
+    animIn(splitWords(tutupEl), { opacity: 0, y: 20, scale: 0.88 }, tutupEl, {
+      start: 'top 88%', stagger: 0.04, duration: 0.55, ease: 'back.out(1.4)'
     });
   }
-  animIn('.penutup .nama', { opacity: 0, y: 24, scale: 0.84, filter: 'blur(8px)' }, '.penutup .nama', {
-    start: 'top 99%', duration: 0.95, ease: 'back.out(1.6)'
+  animIn('.penutup .nama', { opacity: 0, y: 20, scale: 0.9 }, '.penutup .nama', {
+    start: 'top 99%', duration: 0.8, ease: 'power3.out'
   });
+
+  requestAnimationFrame(() => ScrollTrigger.refresh());
 
   let lazyRefreshTimer = null;
   document.querySelectorAll('#konten img[loading="lazy"]').forEach(img => {
@@ -1183,18 +1277,50 @@ function scheduleScrollHintIdle() {
 const onScrollHintActivity = () => {
   hideScrollHint();
   scheduleScrollHintIdle();
+  const y = window.scrollY;
+  const dy = y - lastHeroScrollY;
+  lastHeroScrollY = y;
+  if (
+    dy > 2 &&
+    !isEnteringHero &&
+    !isSnappingToWeddingOf &&
+    !document.body.classList.contains('terkunci') &&
+    !document.getElementById('dev-panel')
+  ) {
+    const hero = document.getElementById('hero');
+    if (hero) {
+      const maxScroll = hero.offsetHeight - window.innerHeight;
+      if (maxScroll > 20 && y >= hero.offsetTop + 2) {
+        const progress = (y - hero.offsetTop) / maxScroll;
+        if (progress < 0.45) snapToWeddingOf();
+      }
+    }
+  }
 };
-lenis.on('scroll', onScrollHintActivity);
+if (lenis) lenis.on('scroll', onScrollHintActivity);
 addEventListener('scroll', onScrollHintActivity, { passive: true });
 scrollHintEl?.addEventListener('click', () => {
   const hero = document.getElementById('hero');
   if (!hero) return;
+  if (getHeroProgress() < 0.45) {
+    snapToWeddingOf();
+    return;
+  }
   const target = Math.min(
     window.scrollY + Math.round(window.innerHeight * 0.9),
     hero.offsetTop + hero.offsetHeight - window.innerHeight + 40
   );
-  lenis.scrollTo(target, { duration: 1.1 });
+  if (lenis) lenis.scrollTo(target, { duration: 1.1 });
+  else window.scrollTo({ top: target, behavior: 'smooth' });
 });
+
+let postHeroInitialized = false;
+function ensurePostHeroInit() {
+  if (postHeroInitialized) return;
+  postHeroInitialized = true;
+  buildPemandu();
+  buildKontenScroll();
+}
 
 window.__DEV = {
   tl,
@@ -1214,4 +1340,8 @@ window.__DEV = {
   tick
 };
 
-buildKontenScroll();
+if ('requestIdleCallback' in window) {
+  requestIdleCallback(() => ensurePostHeroInit(), { timeout: 1200 });
+} else {
+  setTimeout(ensurePostHeroInit, 200);
+}
