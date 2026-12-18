@@ -109,14 +109,15 @@
         <h2 class="reveal">Kehadiran &amp; Ucapan</h2>
         <form class="reveal form" id="form-ucapan">
           <div class="form-row">
-            <input id="f-nama" placeholder="Nama Anda" autocomplete="name">
+            <input id="f-nama" placeholder="Nama Anda" autocomplete="name" maxlength="60">
             <select id="f-hadir" aria-label="Konfirmasi Kehadiran">
               <option value="Hadir">Hadir</option>
               <option value="Tidak hadir">Tidak hadir</option>
               <option value="Masih ragu">Masih ragu</option>
             </select>
           </div>
-          <textarea id="f-ucap" rows="3" placeholder="Tulis doa &amp; ucapan untuk mempelai..."></textarea>
+          <input id="f-website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+          <textarea id="f-ucap" rows="3" maxlength="500" placeholder="Tulis doa &amp; ucapan untuk mempelai..."></textarea>
           <p class="form-info" id="f-info" aria-live="polite"></p>
           <div class="form-aksi">
             <button id="f-kirim" type="submit">Kirim Ucapan</button>
@@ -162,7 +163,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-  <script defer src="script.js?v=21"></script>
+  <script defer src="script.js?v=22"></script>
   <script>
     setTimeout(() => {
       document.getElementById('loading')?.classList.add('selesai');

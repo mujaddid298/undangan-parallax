@@ -1,9 +1,25 @@
 {
   "name": "undangan-parallax",
+  "main": "worker/index.js",
   "compatibility_date": "2025-11-01",
   "assets": {
     "directory": ".",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "none"
+    "not_found_handling": "none",
+    // Hanya /api/* yang diproses Worker; aset statis langsung dilayani.
+    "run_worker_first": ["/api/*"]
+  },
+  // Database D1 untuk ucapan tamu.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "undangan-ucapan",
+      "database_id": "d8195ed2-dc33-4268-a529-4a22b0db65b0"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": { "enabled": true }
   }
 }

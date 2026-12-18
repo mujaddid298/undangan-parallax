@@ -259,20 +259,8 @@ const tick = () => {
 };
 tick(); setInterval(tick, 1000);
 
-const UCAPAN_KEY = 'undangan-melayu1-ucapan-v1';
-const UCAPAN_AWAL = [
-
-  { nama: 'Sahabat Kampus', hadir: 'Hadir', teks: 'Selamat menempuh hidup baru Putri & Qalbi! Semoga lancar sampai hari bahagia.', waktu: Date.now() - 3600000 * 8 }
-];
-const loadUcapan = () => {
-  try {
-    const raw = JSON.parse(localStorage.getItem(UCAPAN_KEY) || 'null');
-    return Array.isArray(raw) ? raw : [...UCAPAN_AWAL];
-  } catch { return [...UCAPAN_AWAL]; }
-};
-const saveUcapan = list => {
-  try { localStorage.setItem(UCAPAN_KEY, JSON.stringify(list)); } catch { }
-};
+/* Ucapan disimpan di Cloudflare D1 lewat Worker (/api/ucapan) agar sama di semua HP. */
+const UCAPAN_API = '/api/ucapan';
 const formatWaktu = ts => {
   const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));
   if (diff < 60) return 'Baru saja';
@@ -280,10 +268,18 @@ const formatWaktu = ts => {
   if (diff < 86400) return `${Math.floor(diff / 3600)} jam lalu`;
   return new Date(ts).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 };
-let ucapanList = loadUcapan();
+let ucapanList = [];
+let ucapanStatus = 'memuat';
 const renderUcapan = () => {
   const listEl = $('#ucapan-list');
   if (!listEl) return;
+  if (!ucapanList.length) {
+    const pesan = ucapanStatus === 'memuat' ? 'Memuat ucapan...'
+      : ucapanStatus === 'gagal' ? 'Ucapan belum dapat dimuat. Coba muat ulang halaman.'
+        : 'Belum ada ucapan. Jadilah yang pertama mengirim doa untuk mempelai.';
+    listEl.innerHTML = `<article class="ucapan-item"><p class="ucapan-teks">${pesan}</p></article>`;
+    return;
+  }
   listEl.innerHTML = ucapanList.map(u => `<article class="ucapan-item">
     <span class="ucapan-nama">${escHtml(u.nama)}</span>
     <p class="ucapan-teks">${escHtml(u.teks)}</p>
@@ -292,7 +288,23 @@ const renderUcapan = () => {
 };
 renderUcapan();
 
-const submitUcapan = ({ viaWa = false } = {}) => {
+const muatUcapan = async () => {
+  try {
+    const res = await fetch(UCAPAN_API, { headers: { accept: 'application/json' }, cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    ucapanList = Array.isArray(data.items) ? data.items : [];
+    ucapanStatus = 'siap';
+  } catch {
+    ucapanStatus = 'gagal';
+  }
+  renderUcapan();
+};
+muatUcapan();
+
+let ucapanTerkirim = false;
+const submitUcapan = async ({ viaWa = false } = {}) => {
+  if (ucapanTerkirim) return;
   const namaEl = $('#f-nama');
   const hadirEl = $('#f-hadir');
   const ucapEl = $('#f-ucap');
@@ -305,16 +317,34 @@ const submitUcapan = ({ viaWa = false } = {}) => {
     (!nama ? namaEl : ucapEl).focus();
     return;
   }
-  ucapanList.unshift({ nama, hadir, teks, waktu: Date.now() });
-  saveUcapan(ucapanList);
-  renderUcapan();
-  const listEl = $('#ucapan-list');
-  if (listEl) listEl.scrollTop = 0;
-  if (infoEl) infoEl.textContent = 'Terima kasih! Ucapan Anda sudah tampil di bawah.';
-  ucapEl.value = '';
-  if (viaWa) {
-    const t = `Nama: ${nama}\nKehadiran: ${hadir}\nUcapan: ${teks}`;
-    open(`https://wa.me/${CONFIG.wa}?text=${encodeURIComponent(t)}`, '_blank');
+  // Buka tab WhatsApp lebih dulu (sinkron) supaya tidak diblokir popup blocker.
+  if (viaWa) open(`https://wa.me/${CONFIG.wa}?text=${encodeURIComponent(`Nama: ${nama}\nKehadiran: ${hadir}\nUcapan: ${teks}`)}`, '_blank');
+  const tombol = [$('#f-kirim'), $('#f-wa')].filter(Boolean);
+  ucapanTerkirim = true;
+  tombol.forEach(b => { b.disabled = true; });
+  if (infoEl) infoEl.textContent = 'Mengirim ucapan...';
+  try {
+    const res = await fetch(UCAPAN_API, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ nama, hadir, teks, website: $('#f-website')?.value || '' })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Gagal mengirim ucapan. Coba lagi.');
+    ucapanList.unshift(data.item || { nama, hadir, teks, waktu: Date.now() });
+    ucapanStatus = 'siap';
+    renderUcapan();
+    const listEl = $('#ucapan-list');
+    if (listEl) listEl.scrollTop = 0;
+    if (infoEl) infoEl.textContent = 'Terima kasih! Ucapan Anda sudah tampil di bawah.';
+    ucapEl.value = '';
+  } catch (err) {
+    if (infoEl) infoEl.textContent = viaWa
+      ? 'Ucapan terkirim via WhatsApp, tetapi belum tersimpan di daftar ucapan.'
+      : (err?.message || 'Gagal mengirim ucapan. Coba lagi.');
+  } finally {
+    ucapanTerkirim = false;
+    tombol.forEach(b => { b.disabled = false; });
   }
 };
 
